@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { Browser, PASSWORD, signUp } from "./helpers";
+
+describe("auth API", () => {
+  it("signs up with a session page scripts cannot read", async () => {
+    const { response } = await new Browser().post("/api/auth/signup", {
+      email: `${crypto.randomUUID()}@example.com`,
+      password: PASSWORD,
+    });
+    const cookies = response.headers.getSetCookie();
+
+    expect(response.status).toBe(201);
+    expect(cookies.length).toBeGreaterThan(0);
+    cookies.forEach((cookie) => {
+      expect(cookie).toMatch(/HttpOnly/i);
+      expect(cookie).toMatch(/SameSite=lax/i);
+    });
+  });
+
+  it("logs in, then logs out and clears the session", async () => {
+    const { email } = await signUp();
+    const browser = new Browser();
+    const login = await browser.post("/api/auth/login", {
+      email,
+      password: PASSWORD,
+    });
+    expect(login.response.status).toBe(200);
+    expect(browser.hasSession()).toBe(true);
+
+    const logout = await browser.request("/api/auth/logout", {
+      method: "POST",
+    });
+    expect(logout.response.status).toBe(204);
+    expect(browser.hasSession()).toBe(false);
+  });
+
+  it("does not reveal whether an email has an account", async () => {
+    const { email } = await signUp();
+    const attempt = (address: string) =>
+      new Browser().post("/api/auth/login", {
+        email: address,
+        password: "wrong-password",
+      });
+    const known = await attempt(email);
+    const unknown = await attempt("nobody@example.com");
+
+    expect(known.response.status).toBe(401);
+    expect(unknown.response.status).toBe(401);
+    expect(known.json).toEqual(unknown.json);
+  });
+
+  it.each([null, "https://evil.example"])(
+    "rejects a request from origin %s",
+    async (origin) => {
+      const { response } = await new Browser().request("/api/auth/login", {
+        method: "POST",
+        body: {},
+        origin,
+      });
+      expect(response.status).toBe(403);
+    },
+  );
+
+  it("rejects malformed JSON", async () => {
+    const { response, json } = await new Browser().request("/api/auth/login", {
+      method: "POST",
+      rawBody: "{",
+    });
+    expect(response.status).toBe(400);
+    expect(json.error.code).toBe("invalid_json");
+  });
+
+  it("explains which field is invalid", async () => {
+    const { response, json } = await new Browser().post("/api/auth/signup", {
+      email: "ada@example.com",
+      password: "1234567",
+    });
+    expect(response.status).toBe(400);
+    expect(json.error.fieldErrors.password).toHaveLength(1);
+  });
+
+  it("redirects logged-out page visits to login", async () => {
+    const { response } = await new Browser().request("/dashboard");
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toContain("/login");
+  });
+});

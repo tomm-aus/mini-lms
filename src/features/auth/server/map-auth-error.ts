@@ -1,0 +1,33 @@
+import "server-only";
+import type { AuthError } from "@supabase/supabase-js";
+import { ApiError } from "@/lib/api/api-error";
+
+const AUTH_ERRORS: Record<string, ApiError | undefined> = {
+  // Same response for a wrong password and an unknown email, so login cannot
+  // be used to discover who has an account.
+  invalid_credentials: new ApiError(
+    401,
+    "invalid_credentials",
+    "Incorrect email or password.",
+  ),
+  user_already_exists: new ApiError(
+    409,
+    "email_taken",
+    "An account with this email already exists.",
+  ),
+  weak_password: new ApiError(
+    400,
+    "weak_password",
+    "Choose a stronger password.",
+  ),
+  over_request_rate_limit: new ApiError(
+    429,
+    "rate_limited",
+    "Too many attempts. Try again in a few minutes.",
+  ),
+};
+
+/** Unknown errors are returned as they are, and become a logged 500. */
+export function mapAuthError(error: AuthError): Error {
+  return AUTH_ERRORS[error.code ?? ""] ?? error;
+}
