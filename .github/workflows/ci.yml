@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run test:unit
+
+  # Uses a throwaway local Supabase, so no secrets are stored in GitHub.
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start Supabase and apply migrations
+        run: npm run db:start -- --exclude studio,imgproxy,realtime,storage-api,edge-runtime,logflare,vector
+      - name: Check generated types match the migrations
+        run: npm run db:types && git diff --exit-code src/lib/supabase/database.types.ts
+      - run: npm run test:db
+      - run: npm run env:local
+      - run: npm run build
+      - name: Test the API against the running app
+        run: |
+          npm start &
+          timeout 30 bash -c 'until curl -sf -o /dev/null http://localhost:3000/login; do sleep 1; done'
+          npm run test:api
