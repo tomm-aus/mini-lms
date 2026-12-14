@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { grantRole, revokeRole } from "./database";
 
 export const baseUrl = process.env.APP_URL ?? "http://localhost:3000";
 export const PASSWORD = "password123";
@@ -75,4 +76,11 @@ export async function signUp() {
   });
   if (response.status !== 201) throw new Error(JSON.stringify(json));
   return { browser, email, id: json.data.id as string };
+}
+
+export async function signUpAdmin() {
+  const admin = await signUp();
+  await grantRole(admin.id, "admin");
+  await revokeRole(admin.id, "student");
+  return admin;
 }

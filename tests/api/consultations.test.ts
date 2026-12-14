@@ -1,8 +1,8 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Consultation } from "@/features/consultations/types";
-import { Browser, signUp } from "../support/browser";
-import { daysFromNow, grantRole, revokeRole } from "../support/database";
+import { Browser, signUp, signUpAdmin } from "../support/browser";
+import { daysFromNow, grantRole } from "../support/database";
 
 const PATH = "/api/consultations";
 const ADMIN_PATH = "/api/admin/consultations";
@@ -23,13 +23,6 @@ async function book({ browser }: Account, scheduledAt: string) {
 async function listIds({ browser }: Account, path = PATH) {
   const { json } = await browser.request(path);
   return json.data.map(({ id }: Consultation) => id);
-}
-
-async function signUpAdmin() {
-  const admin = await signUp();
-  await grantRole(admin.id, "admin");
-  await revokeRole(admin.id, "student");
-  return admin;
 }
 
 describe("consultations API", () => {

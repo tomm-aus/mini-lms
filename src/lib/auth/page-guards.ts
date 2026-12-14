@@ -1,5 +1,5 @@
 import "server-only";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   hasPermission,
   type CurrentUser,
@@ -14,11 +14,14 @@ export async function requirePageUser(): Promise<Session> {
   return session;
 }
 
-/** For pages: sends users home, which picks an area they can use. */
+/**
+ * For pages: shows a 404 without the permission, so the page does not reveal
+ * that it exists. Next.js only has an experimental way to return a 403.
+ */
 export async function requirePagePermission(
   permission: Permission,
 ): Promise<CurrentUser> {
   const { user } = await requirePageUser();
-  if (!hasPermission(user, permission)) redirect("/");
+  if (!hasPermission(user, permission)) notFound();
   return user;
 }

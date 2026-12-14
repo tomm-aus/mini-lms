@@ -34,6 +34,7 @@ Hiding Supabase from the browser is not the security boundary. RLS is.
 - Supabase env vars have no `NEXT_PUBLIC_` prefix. The app never holds the secret key; only the seed script does.
 - Cookies: `httpOnly`, `SameSite=Lax`, `Secure` in production. The proxy and server client share one cookie config.
 - `proxy.ts` refreshes tokens and redirects logged-out page visits to login. It is not a security check, and it never redirects `/api/*`.
+- Pages return a 404 to users without the permission, so they do not reveal what exists. The API returns a 403, because callers need the exact reason. A 403 page would also be reasonable, but Next.js support for it is still experimental.
 - Every handler and protected page calls `getClaims()`. Never `getSession()`.
 - After login, users land on the first area their permissions allow. A user with no permissions sees a "no access" message.
 
