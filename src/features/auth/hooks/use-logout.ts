@@ -1,28 +1,16 @@
-"use client";
-
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api/client";
 
-export function LogoutButton() {
+export function useLogout() {
   const router = useRouter();
-  const logout = useMutation({
+  return useMutation({
     mutationFn: () => apiFetch<void>("/api/auth/logout", { method: "POST" }),
     onSuccess: () => {
       router.replace("/login");
       router.refresh();
     },
+    onError: () => toast.error("Could not log out. Try again."),
   });
-
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      disabled={logout.isPending}
-      onClick={() => logout.mutate()}
-    >
-      {logout.isError ? "Try again" : "Log out"}
-    </Button>
-  );
 }

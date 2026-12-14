@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogoutButton } from "@/features/auth/components/logout-button";
+import { UserMenu } from "@/features/auth/components/user-menu";
 import {
   hasPermission,
   type CurrentUser,
@@ -49,11 +49,11 @@ export function AppHeader({ user }: AppHeaderProps) {
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-4">
-          <span className="hidden text-sm text-muted-foreground sm:inline">
-            {user.email}
-          </span>
-          <LogoutButton />
+        <div className="ml-auto">
+          <UserMenu
+            name={`${user.firstName} ${user.lastName}`.trim()}
+            email={user.email}
+          />
         </div>
       </div>
     </header>

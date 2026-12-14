@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { Browser, PASSWORD, signUp } from "../support/browser";
+import { Browser, NAME, PASSWORD, signUp } from "../support/browser";
 
 describe("auth API", () => {
   it("signs up with a session page scripts cannot read", async () => {
     const { response } = await new Browser().post("/api/auth/signup", {
+      ...NAME,
       email: `${crypto.randomUUID()}@example.com`,
       password: PASSWORD,
     });
@@ -70,13 +71,18 @@ describe("auth API", () => {
     expect(json.error.code).toBe("invalid_json");
   });
 
-  it("explains which field is invalid", async () => {
+  it("explains which fields are invalid", async () => {
     const { response, json } = await new Browser().post("/api/auth/signup", {
+      ...NAME,
+      firstName: " ",
       email: "ada@example.com",
       password: "1234567",
     });
     expect(response.status).toBe(400);
-    expect(json.error.fieldErrors.password).toHaveLength(1);
+    expect(Object.keys(json.error.fieldErrors).sort()).toEqual([
+      "firstName",
+      "password",
+    ]);
   });
 
   it("redirects logged-out page visits to login", async () => {

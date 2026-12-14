@@ -16,6 +16,12 @@ export interface Consultation {
   createdAt: string;
 }
 
+export interface ConsultationStats {
+  upcoming: number;
+  overdue: number;
+  completed: number;
+}
+
 export interface ConsultationPage {
   data: Consultation[];
   nextCursor: string | null;

@@ -6,13 +6,22 @@ const DEMO_PASSWORD = "password123";
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 const LOCAL_HOSTS = ["127.0.0.1", "localhost"];
 
-const STUDENTS = [
+interface Person {
+  email: string;
+  firstName: string;
+  lastName: string;
+}
+
+const ADMIN: Person = {
+  email: "admin@example.com",
+  firstName: "Alex",
+  lastName: "Admin",
+};
+const STUDENTS: Person[] = [
   { email: "ada@example.com", firstName: "Ada", lastName: "Nguyen" },
   { email: "sam@example.com", firstName: "Sam", lastName: "O'Brien" },
 ];
 const REASONS = ["Exam preparation", "Essay feedback", "Subject selection"];
-
-type Student = (typeof STUDENTS)[number];
 
 const url = readSupabaseStatus("API_URL");
 
@@ -27,11 +36,12 @@ function connect(key: string) {
   });
 }
 
-async function signUp(email: string) {
+async function signUp({ email, firstName, lastName }: Person) {
   const client = connect(readSupabaseStatus("PUBLISHABLE_KEY"));
   const { data, error } = await client.auth.signUp({
     email,
     password: DEMO_PASSWORD,
+    options: { data: { first_name: firstName, last_name: lastName } },
   });
   if (error) throw error;
   if (!data.user) throw new Error(`Could not create ${email}`);
@@ -39,7 +49,7 @@ async function signUp(email: string) {
 }
 
 async function seedAdmin() {
-  const { userId } = await signUp("admin@example.com");
+  const { userId } = await signUp(ADMIN);
   const userRoles = connect(readSupabaseStatus("SECRET_KEY")).from(
     "user_roles",
   );
@@ -52,11 +62,11 @@ async function seedAdmin() {
 }
 
 /** Books as the student, so seed data passes the same rules as real data. */
-async function seedStudent({ email, firstName, lastName }: Student) {
-  const { client } = await signUp(email);
+async function seedStudent(student: Person) {
+  const { client } = await signUp(student);
   const bookings = REASONS.map((reason, index) => ({
-    first_name: firstName,
-    last_name: lastName,
+    first_name: student.firstName,
+    last_name: student.lastName,
     reason,
     scheduled_at: new Date(Date.now() + (index + 1) * DAY_IN_MS).toISOString(),
   }));
@@ -67,6 +77,6 @@ async function seedStudent({ email, firstName, lastName }: Student) {
 await seedAdmin();
 await Promise.all(STUDENTS.map(seedStudent));
 console.log(
-  `Created admin@example.com, ${STUDENTS.map((s) => s.email).join(", ")}`,
+  `Created ${ADMIN.email}, ${STUDENTS.map((s) => s.email).join(", ")}`,
 );
 console.log(`Password for all: ${DEMO_PASSWORD}`);

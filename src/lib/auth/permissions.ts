@@ -4,6 +4,8 @@ export type Permission = "consultations.manage_own" | "consultations.read_all";
 export interface CurrentUser {
   id: string;
   email: string;
+  firstName: string;
+  lastName: string;
   permissions: string[];
 }
 

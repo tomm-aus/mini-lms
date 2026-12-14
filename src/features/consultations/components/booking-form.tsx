@@ -12,15 +12,22 @@ import { showApiError } from "@/lib/forms";
 import { bookingFormSchema } from "../form-schemas";
 import { useCreateConsultation } from "../hooks/use-create-consultation";
 
+export interface StudentName {
+  firstName: string;
+  lastName: string;
+}
+
 interface BookingFormProps {
+  /** Fills in the name, which can be changed for this booking. */
+  student: StudentName;
   onBooked: () => void;
 }
 
-export function BookingForm({ onBooked }: BookingFormProps) {
+export function BookingForm({ student, onBooked }: BookingFormProps) {
   const { mutateAsync } = useCreateConsultation();
   const { control, register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(bookingFormSchema),
-    defaultValues: { firstName: "", lastName: "", reason: "", scheduledAt: "" },
+    defaultValues: { ...student, reason: "", scheduledAt: "" },
   });
   const { errors, isSubmitting } = formState;
 
@@ -83,7 +90,7 @@ export function BookingForm({ onBooked }: BookingFormProps) {
         </div>
       </div>
       <FormError message={errors.root?.message} />
-      <Button type="submit" disabled={isSubmitting}>
+      <Button type="submit" variant="cta" disabled={isSubmitting}>
         {isSubmitting ? "Booking…" : "Book consultation"}
       </Button>
     </form>

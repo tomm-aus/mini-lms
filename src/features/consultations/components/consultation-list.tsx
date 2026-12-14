@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { ListError } from "@/components/list-error";
 import { ListSkeleton } from "@/components/list-skeleton";
 import { Button } from "@/components/ui/button";
@@ -11,12 +11,15 @@ interface ConsultationListProps {
   view: ConsultationView;
   label: string;
   emptyMessage: string;
+  /** Shown below the list. */
+  children: ReactNode;
 }
 
 export function ConsultationList({
   view,
   label,
   emptyMessage,
+  children,
 }: ConsultationListProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const { data, isError, refetch, hasNextPage, fetchNextPage, ...query } =
@@ -38,9 +41,7 @@ export function ConsultationList({
       className="grid gap-4 py-2 outline-none"
     >
       {data.length === 0 && (
-        <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
-          {emptyMessage}
-        </p>
+        <p className="py-6 text-center text-muted-foreground">{emptyMessage}</p>
       )}
       <ul className="grid gap-4">
         {data.map((consultation) => (
@@ -63,6 +64,7 @@ export function ConsultationList({
           Load more
         </Button>
       )}
+      {children}
     </section>
   );
 }

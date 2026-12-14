@@ -1,9 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Warm cream page, white cards and one strong navy for the main action. */
+/* Cool, neutral surfaces. Lime is kept for booking, the main action. */
 :root {
-  --background: #fff9f1;
+  --background: #f6f8fb;
   --foreground: #212121;
   --card: #ffffff;
   --card-foreground: #212121;
@@ -11,15 +11,17 @@
   --popover-foreground: #212121;
   --primary: #0c3166;
   --primary-foreground: #ffffff;
-  --secondary: #f3ebdf;
+  --secondary: #e9eef6;
   --secondary-foreground: #212121;
-  --muted: #f3ebdf;
-  --muted-foreground: #5a5a5a;
-  --accent: #f3ebdf;
+  --muted: #e9eef6;
+  --muted-foreground: #525b69;
+  --accent: #e9eef6;
   --accent-foreground: #212121;
   --destructive: #b42318;
-  --border: #e8dfd2;
-  --input: #8a8278;
+  --border: #dde3ec;
+  --input: #7b8696;
+  --cta: #d6fc3c;
+  --cta-foreground: #212121;
   --ring: #0066d6;
   --radius: 0.75rem;
 }
@@ -41,6 +43,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

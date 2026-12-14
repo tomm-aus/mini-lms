@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 export const baseUrl = process.env.APP_URL ?? "http://localhost:3000";
 export const PASSWORD = "password123";
+export const NAME = { firstName: "Ada", lastName: "Lovelace" };
 
 interface RequestOptions {
   method?: string;
@@ -68,6 +69,7 @@ export async function signUp() {
   const browser = new Browser();
   const email = `${randomUUID()}@example.com`;
   const { response, json } = await browser.post("/api/auth/signup", {
+    ...NAME,
     email,
     password: PASSWORD,
   });

@@ -1,16 +1,10 @@
 import { z } from "zod";
+import { nameSchema } from "@/lib/name-schema";
 
 /** Limits match the CHECK constraints on the consultations table. */
-const name = (label: string) =>
-  z
-    .string()
-    .trim()
-    .min(1, `Enter a ${label}`)
-    .max(100, "Use 100 characters or fewer");
-
 export const consultationDetailsSchema = z.object({
-  firstName: name("first name"),
-  lastName: name("last name"),
+  firstName: nameSchema("first name"),
+  lastName: nameSchema("last name"),
   reason: z
     .string()
     .trim()

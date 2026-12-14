@@ -124,7 +124,7 @@ describe("consultations API", () => {
     expect(all).toContain(other.id);
   });
 
-  it("lists to do soonest first and done latest first", async () => {
+  it("sorts each view and counts by status", async () => {
     const account = await signUp();
     const bookings: Consultation[] = [];
     for (const day of [3, 1, 2, 5, 4]) {
@@ -146,6 +146,9 @@ describe("consultations API", () => {
     expect(data.map(({ id }: Consultation) => id)).toEqual([day1, day2]);
     expect(secondPage).toEqual([day3]);
     expect(await listIds(account, `${PATH}?view=done`)).toEqual([day5, day4]);
+
+    const stats = await account.browser.request(`${PATH}/stats`);
+    expect(stats.json.data).toEqual({ upcoming: 3, overdue: 0, completed: 1 });
   });
 
   it("rejects invalid page options", async () => {

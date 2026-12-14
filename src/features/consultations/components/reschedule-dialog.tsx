@@ -1,3 +1,4 @@
+import { CalendarClockIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +22,8 @@ export function RescheduleDialog({ consultation }: RescheduleDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
+        <Button size="sm" variant="ghost">
+          <CalendarClockIcon aria-hidden />
           Reschedule
         </Button>
       </DialogTrigger>

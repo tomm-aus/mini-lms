@@ -16,7 +16,7 @@ export function ConsultationActions({
   const isScheduled = consultation.status === "scheduled";
 
   return (
-    <div className="mt-3 flex flex-wrap items-start gap-2">
+    <div className="flex flex-wrap gap-2 border-t bg-muted/40 px-4 py-3 sm:px-5">
       <CompletionButton consultation={consultation} onMoved={onMoved} />
       {isScheduled && <RescheduleDialog consultation={consultation} />}
       {isScheduled && (

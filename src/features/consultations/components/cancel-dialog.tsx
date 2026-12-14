@@ -1,3 +1,4 @@
+import { XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FormError } from "@/components/form-error";
@@ -41,7 +42,8 @@ export function CancelDialog({ consultation, onMoved }: CancelDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="ghost">
+        <Button size="sm" variant="ghost" className="text-destructive">
+          <XIcon aria-hidden />
           Cancel booking
         </Button>
       </DialogTrigger>

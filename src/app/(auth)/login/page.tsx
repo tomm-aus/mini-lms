@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { CredentialsForm } from "@/features/auth/components/credentials-form";
+import { LoginForm } from "@/features/auth/components/login-form";
 
 export const metadata: Metadata = { title: "Log in | Mini LMS" };
 
 export default function LoginPage() {
-  return <CredentialsForm mode="login" />;
+  return <LoginForm />;
 }

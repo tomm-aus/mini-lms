@@ -6,9 +6,16 @@ import { parseJson } from "@/lib/api/parse";
 import { createClient } from "@/lib/supabase/server";
 
 export const POST = apiRoute(async (request) => {
-  const credentials = await parseJson(request, signupSchema);
+  const input = await parseJson(request, signupSchema);
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp(credentials);
+  const { data, error } = await supabase.auth.signUp({
+    email: input.email,
+    password: input.password,
+    // Users can edit this metadata, so it only ever holds display details.
+    options: {
+      data: { first_name: input.firstName, last_name: input.lastName },
+    },
+  });
   if (error) throw mapAuthError(error);
 
   return NextResponse.json({ data: { id: data.user?.id } }, { status: 201 });

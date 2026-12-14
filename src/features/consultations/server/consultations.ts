@@ -7,6 +7,7 @@ import type { CreateConsultation, UpdateConsultation } from "../schemas";
 import type {
   Consultation,
   ConsultationPage,
+  ConsultationStats,
   ConsultationStatus,
   ConsultationView,
 } from "../types";
@@ -70,6 +71,34 @@ export async function listConsultations(
   const last = data.at(-1);
   const hasMore = rows.length > limit;
   return { data, nextCursor: hasMore && last ? encodeCursor(last) : null };
+}
+
+/** Counts in the database, so the totals are right whatever has been loaded. */
+export async function getConsultationStats(
+  supabase: DatabaseClient,
+  studentId: string,
+): Promise<ConsultationStats> {
+  const now = new Date().toISOString();
+  const count = (status: ConsultationStatus) =>
+    supabase
+      .from("consultations")
+      .select("id", { count: "exact", head: true })
+      .eq("student_id", studentId)
+      .eq("status", status);
+
+  const [upcoming, overdue, completed] = await Promise.all([
+    count("scheduled").gte("scheduled_at", now),
+    count("scheduled").lt("scheduled_at", now),
+    count("completed"),
+  ]);
+  const error = upcoming.error ?? overdue.error ?? completed.error;
+  if (error) throw error;
+
+  return {
+    upcoming: upcoming.count ?? 0,
+    overdue: overdue.count ?? 0,
+    completed: completed.count ?? 0,
+  };
 }
 
 export async function createConsultation(
