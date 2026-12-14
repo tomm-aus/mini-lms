@@ -154,7 +154,8 @@ The student list uses "Load more". The admin table uses Previous/Next, rememberi
 
 - `/login`, `/signup`
 - `/dashboard`: booking form, own consultations, complete/incomplete, reschedule, cancel
-- `/admin/consultations`: read-only paginated table
+- `/admin/consultations`: read-only paginated table with search
+- Student and admin pages share one app and one header, because a user can hold both roles. Admin links sit apart on the right in a coloured "Admin" pill, shown only with the permission. This is for clarity, not security: the API and RLS check every request. A separate admin app was considered, but is too much overhead for one read-only page.
 
 Each has loading, empty and error states, and works by keyboard.
 
