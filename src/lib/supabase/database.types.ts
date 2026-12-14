@@ -19,6 +19,7 @@ export type Database = {
           last_name: string;
           reason: string;
           scheduled_at: string;
+          search_text: string;
           status: Database["public"]["Enums"]["consultation_status"];
           student_id: string;
           updated_at: string;
@@ -33,6 +34,7 @@ export type Database = {
           last_name: string;
           reason: string;
           scheduled_at: string;
+          search_text?: never;
           status?: Database["public"]["Enums"]["consultation_status"];
           student_id?: string;
           updated_at?: string;
@@ -46,6 +48,7 @@ export type Database = {
           last_name?: string;
           reason?: string;
           scheduled_at?: string;
+          search_text?: never;
           status?: Database["public"]["Enums"]["consultation_status"];
           student_id?: string;
           updated_at?: string;

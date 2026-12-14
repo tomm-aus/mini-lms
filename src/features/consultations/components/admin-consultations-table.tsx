@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { LocalDateTime } from "@/components/local-date-time";
 import {
   Table,
@@ -12,17 +13,20 @@ import { StatusBadge } from "./status-badge";
 
 interface AdminConsultationsTableProps {
   consultations: Consultation[];
+  ref: Ref<HTMLElement>;
 }
 
 export function AdminConsultationsTable({
   consultations,
+  ref,
 }: AdminConsultationsTableProps) {
   return (
     // Focusable so keyboard users can scroll it sideways on small screens.
     <section
+      ref={ref}
       tabIndex={0}
       aria-label="Consultations table"
-      className="overflow-x-auto rounded-2xl border bg-card shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="scroll-mt-4 overflow-x-auto rounded-2xl border bg-card shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <Table>
         <TableHeader>

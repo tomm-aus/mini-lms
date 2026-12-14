@@ -18,7 +18,7 @@ type Tables = Database["public"]["Tables"];
 type ConsultationUpdate = Tables["consultations"]["Update"];
 type ConsultationRow = Omit<
   Tables["consultations"]["Row"],
-  "student_id" | "updated_at"
+  "student_id" | "updated_at" | "search_text"
 >;
 
 const COLUMNS =
@@ -37,6 +37,8 @@ interface ListOptions {
   cursor?: string;
   /** Leave out for every status, latest first. */
   view?: ConsultationView;
+  /** Matches part of a name or reason, ignoring case. */
+  search?: string;
   /** Leave out to list every consultation the user is allowed to see. */
   studentId?: string;
 }
@@ -47,7 +49,7 @@ interface ListOptions {
  */
 export async function listConsultations(
   supabase: DatabaseClient,
-  { limit, cursor, view, studentId }: ListOptions,
+  { limit, cursor, view, search, studentId }: ListOptions,
 ): Promise<ConsultationPage> {
   const filter = view && VIEWS[view];
   const ascending = filter?.soonestFirst ?? false;
@@ -61,6 +63,7 @@ export async function listConsultations(
     .limit(limit + 1);
 
   if (studentId) query = query.eq("student_id", studentId);
+  if (search) query = query.ilike("search_text", toLikePattern(search));
   if (filter) query = query.in("status", filter.statuses);
   if (cursor) query = query.or(rowsAfter(cursor, ascending));
 
@@ -146,6 +149,15 @@ function rowsAfter(cursor: string, ascending: boolean): string {
   const { scheduledAt, id } = decodeCursor(cursor);
   const after = ascending ? "gt" : "lt";
   return `scheduled_at.${after}."${scheduledAt}",and(scheduled_at.eq."${scheduledAt}",id.${after}.${id})`;
+}
+
+/**
+ * Makes wildcards in the user's text match literally. "*" cannot be escaped,
+ * because Supabase treats it as "%", so it matches any one character instead.
+ */
+function toLikePattern(search: string): string {
+  const literal = search.replace(/[\\%_]/g, "\\$&").replaceAll("*", "_");
+  return `%${literal}%`;
 }
 
 function toUpdate(input: UpdateConsultation): ConsultationUpdate {

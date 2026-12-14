@@ -144,6 +144,24 @@ describe("consultations API", () => {
     expect(stats.json.data).toEqual({ upcoming: 3, overdue: 0, completed: 1 });
   });
 
+  it("searches names and reasons for admins", async () => {
+    const tag = randomUUID();
+    const bookAs = (changes: object) =>
+      student.browser.post(PATH, {
+        ...details(daysFromNow(randomInt(1000, 9000))),
+        ...changes,
+      });
+    const { json: byName } = await bookAs({ firstName: "Zoë", lastName: tag });
+    const { json: byReason } = await bookAs({ reason: `100% ${tag}` });
+    const search = (text: string) =>
+      listIds(admin, `${ADMIN_PATH}?search=${encodeURIComponent(text)}`);
+
+    expect(await search(`zoë ${tag.toUpperCase()}`)).toEqual([byName.data.id]);
+    expect(await search(`100% ${tag}`)).toEqual([byReason.data.id]);
+    expect(await search(`100_ ${tag}`)).toEqual([]);
+    expect(await search(tag)).toHaveLength(2);
+  });
+
   it("rejects invalid page options", async () => {
     const badCursor = await student.browser.request(`${PATH}?cursor=tampered`);
     const badLimit = await student.browser.request(`${PATH}?limit=101`);

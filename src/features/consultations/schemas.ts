@@ -36,5 +36,9 @@ export const listConsultationsSchema = z.object({
   view: z.enum(["todo", "done"]).optional(),
 });
 
+export const listAllConsultationsSchema = listConsultationsSchema.extend({
+  search: z.string().trim().max(100).optional(),
+});
+
 export type CreateConsultation = z.infer<typeof createConsultationSchema>;
 export type UpdateConsultation = z.infer<typeof updateConsultationSchema>;

@@ -1,34 +1,30 @@
 "use client";
 
-import { ListError } from "@/components/list-error";
-import { ListSkeleton } from "@/components/list-skeleton";
-import { Button } from "@/components/ui/button";
-import { useConsultations } from "../hooks/use-consultations";
-import { AdminConsultationsTable } from "./admin-consultations-table";
+import { useState } from "react";
+import { SearchInput } from "@/components/search-input";
+import { useCursorPages } from "@/hooks/use-cursor-pages";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { AdminConsultationsResults } from "./admin-consultations-results";
 
 export function AdminConsultations() {
-  const { data, isError, refetch, hasNextPage, fetchNextPage, ...query } =
-    useConsultations({ scope: "all" });
+  const [searchInput, setSearchInput] = useState("");
+  const search = useDebouncedValue(searchInput.trim());
+  const pages = useCursorPages();
 
-  if (isError) return <ListError onRetry={() => refetch()} />;
-  if (!data) return <ListSkeleton />;
-  if (data.length === 0) {
-    return <p className="py-6 text-muted-foreground">No consultations yet.</p>;
-  }
+  const changeSearch = (value: string) => {
+    setSearchInput(value);
+    // A cursor belongs to one set of results, so a new search starts again.
+    pages.reset();
+  };
 
   return (
     <div className="grid gap-4">
-      <AdminConsultationsTable consultations={data} />
-      {hasNextPage && (
-        <Button
-          variant="outline"
-          className="justify-self-center"
-          disabled={query.isFetchingNextPage}
-          onClick={() => fetchNextPage()}
-        >
-          Load more
-        </Button>
-      )}
+      <SearchInput
+        label="Search by name or reason"
+        value={searchInput}
+        onChange={changeSearch}
+      />
+      <AdminConsultationsResults search={search} pages={pages} />
     </div>
   );
 }

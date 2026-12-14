@@ -128,6 +128,10 @@ RLS controls rows; column grants control fields. Policies wrap calls as `(select
 **Pagination:** cursor-based, 20 per page, max 100. Returns `{ data, nextCursor }`. Consultations sort by `(scheduled_at, id)`, latest first. The cursor is validated before use, and timestamps are passed through as strings because JavaScript dates lose Postgres's microseconds.
 Trade-off: no page numbers or total, and a booking rescheduled mid-browse can move between pages.
 
+The student list uses "Load more". The admin table uses Previous/Next, remembering the cursors of pages already visited.
+
+**Admin search:** matches part of a name or reason through a generated `search_text` column. There is deliberately no trigram index. Under RLS, Postgres must check row access before running a text match, so it cannot use one. Measured on 300,000 rows: under 1 ms for a common word, about 130 ms when nothing matches. If that became too slow, the next step is a permission-checked `SECURITY DEFINER` search function, which could use the index. That moves the access check out of RLS for that one query, so it is not worth it yet.
+
 **Validation:** shared Zod schemas. Client for feedback, server for enforcement, database as backstop.
 
 **Protection**
@@ -212,7 +216,7 @@ UI is checked manually.
 - Email confirmation and password reset.
 - Forward client IPs to Supabase Auth. Through a BFF, all logins share the server's IP and therefore its rate limit. It needs a hosted project and a secret key.
 - Rate limiting on booking routes, using a shared store or the hosting edge. An in-memory counter fails across several instances.
-- Admin search and filters, browser tests, stricter script CSP, monitoring.
+- Admin filters, browser tests, stricter script CSP, monitoring.
 
 ## Build order (~10h 45m)
 
