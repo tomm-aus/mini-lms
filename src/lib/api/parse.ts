@@ -1,4 +1,5 @@
 import "server-only";
+import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { ApiError } from "./api-error";
 
@@ -23,6 +24,13 @@ export async function parseJson<Schema extends z.ZodType>(
   schema: Schema,
 ): Promise<z.output<Schema>> {
   return parseInput(schema, await readJson(request));
+}
+
+export function parseQuery<Schema extends z.ZodType>(
+  request: NextRequest,
+  schema: Schema,
+): z.output<Schema> {
+  return parseInput(schema, Object.fromEntries(request.nextUrl.searchParams));
 }
 
 async function readJson(request: Request): Promise<unknown> {

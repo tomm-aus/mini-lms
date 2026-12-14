@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Browser, PASSWORD, signUp } from "./helpers";
+import { Browser, PASSWORD, signUp } from "../support/browser";
 
 describe("auth API", () => {
   it("signs up with a session page scripts cannot read", async () => {

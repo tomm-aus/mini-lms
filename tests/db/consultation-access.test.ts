@@ -7,7 +7,7 @@ import {
   createStudent,
   daysFromNow,
   type TestUser,
-} from "./helpers";
+} from "../support/database";
 
 const PERMISSION_DENIED = "42501";
 

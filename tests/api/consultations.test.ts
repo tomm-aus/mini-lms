@@ -1,0 +1,157 @@
+import { randomInt, randomUUID } from "node:crypto";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Consultation } from "@/features/consultations/types";
+import { Browser, signUp } from "../support/browser";
+import { daysFromNow, grantRole, revokeRole } from "../support/database";
+
+const PATH = "/api/consultations";
+const ADMIN_PATH = "/api/admin/consultations";
+type Account = Awaited<ReturnType<typeof signUp>>;
+
+const details = (scheduledAt: string) => ({
+  firstName: "Ada",
+  lastName: "Lovelace",
+  reason: "Exam preparation",
+  scheduledAt,
+});
+
+async function book({ browser }: Account, scheduledAt: string) {
+  const { json } = await browser.post(PATH, details(scheduledAt));
+  return json.data as Consultation;
+}
+
+async function listIds({ browser }: Account, path = PATH) {
+  const { json } = await browser.request(path);
+  return json.data.map(({ id }: Consultation) => id);
+}
+
+async function signUpAdmin() {
+  const admin = await signUp();
+  await grantRole(admin.id, "admin");
+  await revokeRole(admin.id, "student");
+  return admin;
+}
+
+describe("consultations API", () => {
+  let student: Account;
+  let otherStudent: Account;
+  let admin: Account;
+
+  beforeAll(async () => {
+    [student, otherStudent, admin] = await Promise.all([
+      signUp(),
+      signUp(),
+      signUpAdmin(),
+    ]);
+  });
+
+  it("requires login and the right permission", async () => {
+    const loggedOut = await new Browser().request(PATH);
+    const studentOnAdmin = await student.browser.request(ADMIN_PATH);
+    const adminOnStudent = await admin.browser.request(PATH);
+    expect(loggedOut.response.status).toBe(401);
+    expect(studentOnAdmin.response.status).toBe(403);
+    expect(adminOnStudent.response.status).toBe(403);
+  });
+
+  it("books, completes, reopens, reschedules and cancels", async () => {
+    const created = await student.browser.post(PATH, details(daysFromNow(1)));
+    expect(created.response.status).toBe(201);
+    expect(created.json.data.status).toBe("scheduled");
+
+    const path = `${PATH}/${created.json.data.id}`;
+    const newTime = daysFromNow(2);
+    const completed = await student.browser.patch(path, {
+      status: "completed",
+    });
+    const reopened = await student.browser.patch(path, { status: "scheduled" });
+    const moved = await student.browser.patch(path, { scheduledAt: newTime });
+    const cancelled = await student.browser.patch(path, {
+      status: "cancelled",
+    });
+
+    expect(completed.json.data.completedAt).not.toBeNull();
+    expect(reopened.json.data.completedAt).toBeNull();
+    expect(Date.parse(moved.json.data.scheduledAt)).toBe(Date.parse(newTime));
+    expect(cancelled.json.data.cancelledAt).not.toBeNull();
+  });
+
+  it("treats another student's booking as missing", async () => {
+    const { id } = await book(student, daysFromNow(3));
+    const change = { status: "cancelled" };
+    const attempts = await Promise.all(
+      [id, randomUUID(), "not-a-uuid"].map((target) =>
+        otherStudent.browser.patch(`${PATH}/${target}`, change),
+      ),
+    );
+    expect(attempts.map(({ response }) => response.status)).toEqual([
+      404, 404, 404,
+    ]);
+  });
+
+  it("rejects past dates and changes to cancelled bookings", async () => {
+    const past = await student.browser.post(PATH, details(daysFromNow(-1)));
+    expect(past.response.status).toBe(400);
+    expect(past.json.error.fieldErrors.scheduledAt).toHaveLength(1);
+
+    const { id } = await book(student, daysFromNow(4));
+    await student.browser.patch(`${PATH}/${id}`, { status: "cancelled" });
+    const reschedule = await student.browser.patch(`${PATH}/${id}`, {
+      scheduledAt: daysFromNow(5),
+    });
+    expect(reschedule.response.status).toBe(409);
+  });
+
+  it("saves a double-clicked booking once", async () => {
+    const input = details(daysFromNow(6));
+    const clicks = await Promise.all([
+      student.browser.post(PATH, input),
+      student.browser.post(PATH, input),
+    ]);
+    const statuses = clicks.map(({ response }) => response.status).sort();
+    expect(statuses).toEqual([201, 409]);
+  });
+
+  it("shows only your own bookings, even if you can read all", async () => {
+    const both = await signUp();
+    await grantRole(both.id, "admin");
+    const own = await book(both, daysFromNow(7));
+    const other = await book(otherStudent, daysFromNow(7));
+
+    expect(await listIds(both)).toEqual([own.id]);
+    const all = await listIds(both, `${ADMIN_PATH}?limit=100`);
+    expect(all).toContain(own.id);
+    expect(all).toContain(other.id);
+  });
+
+  it("rejects invalid page options", async () => {
+    const badCursor = await student.browser.request(`${PATH}?cursor=tampered`);
+    const badLimit = await student.browser.request(`${PATH}?limit=101`);
+    expect(badCursor.response.status).toBe(400);
+    expect(badLimit.response.status).toBe(400);
+  });
+
+  it("pages through equal times without gaps or repeats", async () => {
+    const time = new Date(
+      Date.UTC(2200 + randomInt(1000), 0, 1) + randomInt(1e9),
+    ).toISOString();
+    const students = await Promise.all(Array.from({ length: 5 }, signUp));
+    const booked = await Promise.all(students.map((s) => book(s, time)));
+
+    const seen: string[] = [];
+    let cursor: string | null = "";
+    while (cursor !== null) {
+      const query = cursor ? `&cursor=${cursor}` : "";
+      const { json } = await admin.browser.request(
+        `${ADMIN_PATH}?limit=2${query}`,
+      );
+      seen.push(...json.data.map(({ id }: Consultation) => id));
+      cursor = json.nextCursor;
+    }
+
+    const bookedIds = booked.map(({ id }) => id).sort();
+    const seenBookedIds = seen.filter((id) => bookedIds.includes(id)).sort();
+    expect(seenBookedIds).toEqual(bookedIds);
+    expect(new Set(seen).size).toBe(seen.length);
+  });
+});

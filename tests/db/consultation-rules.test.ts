@@ -7,7 +7,7 @@ import {
   createStudent,
   daysFromNow,
   type TestUser,
-} from "./helpers";
+} from "../support/database";
 
 type ConsultationUpdate =
   Database["public"]["Tables"]["consultations"]["Update"];

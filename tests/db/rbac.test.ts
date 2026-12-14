@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStudent, grantRole } from "./helpers";
+import { createStudent, grantRole } from "../support/database";
 
 const PERMISSION_DENIED = "42501";
 
