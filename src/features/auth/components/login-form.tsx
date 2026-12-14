@@ -40,6 +40,7 @@ export function LoginForm() {
               {...props}
               type="email"
               autoComplete="email"
+              placeholder="you@example.com"
               {...register("email")}
             />
           )}
@@ -50,6 +51,7 @@ export function LoginForm() {
               {...props}
               type="password"
               autoComplete="current-password"
+              placeholder="Your password"
               {...register("password")}
             />
           )}

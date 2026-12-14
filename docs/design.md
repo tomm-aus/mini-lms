@@ -132,6 +132,10 @@ The student list uses "Load more". The admin table uses Previous/Next, rememberi
 
 **Admin search:** matches part of a name or reason through a generated `search_text` column. There is deliberately no trigram index. Under RLS, Postgres must check row access before running a text match, so it cannot use one. Measured on 300,000 rows: under 1 ms for a common word, about 130 ms when nothing matches. If that became too slow, the next step is a permission-checked `SECURITY DEFINER` search function, which could use the index. That moves the access check out of RLS for that one query, so it is not worth it yet.
 
+**Form errors:** shown on submit, then cleared as each one is fixed, so nobody is told off while still typing. Each message sits by its field with an icon, so it never relies on colour alone, and focus moves to the first problem.
+
+**Passwords:** at least 8 characters with a letter and a number. One list of rules drives both the signup schema and the live checklist. Supabase enforces the same rules, so calling it directly does not avoid them. Login only checks that a password was entered, so a later rule change would not lock anyone out.
+
 **Validation:** shared Zod schemas. Client for feedback, server for enforcement, database as backstop.
 
 **Protection**

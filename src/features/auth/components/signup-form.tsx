@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
@@ -10,13 +10,15 @@ import { showApiError } from "@/lib/forms";
 import { useAuthenticate } from "../hooks/use-authenticate";
 import { signupSchema } from "../schemas";
 import { AuthCard } from "./auth-card";
+import { PasswordChecklist } from "./password-checklist";
 
 export function SignupForm() {
   const signUp = useAuthenticate("/api/auth/signup");
-  const { register, handleSubmit, setError, formState } = useForm({
+  const { control, register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(signupSchema),
     defaultValues: { firstName: "", lastName: "", email: "", password: "" },
   });
+  const password = useWatch({ control, name: "password" });
   const { errors, isSubmitting } = formState;
 
   const submit = handleSubmit((input) =>
@@ -40,6 +42,7 @@ export function SignupForm() {
               <Input
                 {...props}
                 autoComplete="given-name"
+                placeholder="e.g. Ada"
                 {...register("firstName")}
               />
             )}
@@ -49,6 +52,7 @@ export function SignupForm() {
               <Input
                 {...props}
                 autoComplete="family-name"
+                placeholder="e.g. Nguyen"
                 {...register("lastName")}
               />
             )}
@@ -60,16 +64,22 @@ export function SignupForm() {
               {...props}
               type="email"
               autoComplete="email"
+              placeholder="you@example.com"
               {...register("email")}
             />
           )}
         </FormField>
-        <FormField label="Password" error={errors.password?.message}>
+        <FormField
+          label="Password"
+          error={errors.password?.message}
+          hint={<PasswordChecklist password={password} />}
+        >
           {(props) => (
             <Input
               {...props}
               type="password"
               autoComplete="new-password"
+              placeholder="Create a password"
               {...register("password")}
             />
           )}

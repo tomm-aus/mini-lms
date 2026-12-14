@@ -21,6 +21,7 @@ export function AdminConsultations() {
     <div className="grid gap-4">
       <SearchInput
         label="Search by name or reason"
+        placeholder="e.g. Ada or essay"
         value={searchInput}
         onChange={changeSearch}
       />

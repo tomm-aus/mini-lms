@@ -47,7 +47,7 @@ export function BookingForm({ student, onBooked }: BookingFormProps) {
 
   return (
     <form onSubmit={submit} className="grid gap-6" noValidate>
-      <div className="grid items-start gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2 md:gap-8">
         <Controller
           control={control}
           name="scheduledAt"
@@ -60,37 +60,58 @@ export function BookingForm({ student, onBooked }: BookingFormProps) {
             />
           )}
         />
-        <div className="grid gap-4">
-          <FormField label="First name" error={errors.firstName?.message}>
-            {(props) => (
-              <Input
-                {...props}
-                autoComplete="given-name"
-                {...register("firstName")}
-              />
-            )}
-          </FormField>
-          <FormField label="Last name" error={errors.lastName?.message}>
-            {(props) => (
-              <Input
-                {...props}
-                autoComplete="family-name"
-                {...register("lastName")}
-              />
-            )}
-          </FormField>
+        <fieldset className="grid min-w-0 gap-4 md:grid-rows-[auto_1fr]">
+          <legend className="mb-2 font-semibold">Your details</legend>
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <FormField label="First name" error={errors.firstName?.message}>
+              {(props) => (
+                <Input
+                  {...props}
+                  autoComplete="given-name"
+                  placeholder="e.g. Ada"
+                  {...register("firstName")}
+                />
+              )}
+            </FormField>
+            <FormField label="Last name" error={errors.lastName?.message}>
+              {(props) => (
+                <Input
+                  {...props}
+                  autoComplete="family-name"
+                  placeholder="e.g. Nguyen"
+                  {...register("lastName")}
+                />
+              )}
+            </FormField>
+          </div>
           <FormField
+            className="md:grid-rows-[auto_1fr]"
             label="Reason for consultation"
             error={errors.reason?.message}
+            hint={
+              <p className="text-sm text-muted-foreground">
+                A little detail helps us prepare.
+              </p>
+            }
           >
             {(props) => (
-              <Textarea {...props} rows={5} {...register("reason")} />
+              <Textarea
+                {...props}
+                className="min-h-32"
+                placeholder="e.g. I’d like help planning my English essay"
+                {...register("reason")}
+              />
             )}
           </FormField>
-        </div>
+        </fieldset>
       </div>
       <FormError message={errors.root?.message} />
-      <Button type="submit" variant="cta" disabled={isSubmitting}>
+      <Button
+        type="submit"
+        variant="cta"
+        className="sm:min-w-56 sm:justify-self-end"
+        disabled={isSubmitting}
+      >
         {isSubmitting ? "Booking…" : "Book consultation"}
       </Button>
     </form>

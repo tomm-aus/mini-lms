@@ -5,11 +5,17 @@ import { Label } from "@/components/ui/label";
 
 interface SearchInputProps {
   label: string;
+  placeholder: string;
   value: string;
   onChange: (value: string) => void;
 }
 
-export function SearchInput({ label, value, onChange }: SearchInputProps) {
+export function SearchInput({
+  label,
+  placeholder,
+  value,
+  onChange,
+}: SearchInputProps) {
   const id = useId();
 
   return (
@@ -24,6 +30,7 @@ export function SearchInput({ label, value, onChange }: SearchInputProps) {
           id={id}
           type="search"
           maxLength={100}
+          placeholder={placeholder}
           className="pl-9"
           value={value}
           onChange={(event) => onChange(event.target.value)}

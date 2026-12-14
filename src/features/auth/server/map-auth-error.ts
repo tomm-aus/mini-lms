@@ -18,7 +18,7 @@ const AUTH_ERRORS: Record<string, ApiError | undefined> = {
   weak_password: new ApiError(
     400,
     "weak_password",
-    "Choose a stronger password.",
+    "Choose a stronger password, with at least 8 characters, a letter and a number.",
   ),
   over_request_rate_limit: new ApiError(
     429,

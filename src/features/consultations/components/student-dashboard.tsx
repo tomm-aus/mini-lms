@@ -31,16 +31,22 @@ export function StudentDashboard({
       </StudentHero>
       <ConsultationStats />
       <Tabs defaultValue="todo">
-        <TabsList className="h-12 w-full p-1 sm:w-fit">
-          <TabsTrigger value="todo" className="px-6">
-            <CalendarDaysIcon aria-hidden />
-            Upcoming
-          </TabsTrigger>
-          <TabsTrigger value="done" className="px-6">
-            <HistoryIcon aria-hidden />
-            History
-          </TabsTrigger>
-        </TabsList>
+        <div className="flex items-center justify-between gap-4">
+          <TabsList className="w-full p-1 group-data-[orientation=horizontal]/tabs:h-11 sm:w-fit">
+            <TabsTrigger value="todo" className="px-6">
+              <CalendarDaysIcon aria-hidden />
+              Upcoming
+            </TabsTrigger>
+            <TabsTrigger value="done" className="px-6">
+              <HistoryIcon aria-hidden />
+              History
+            </TabsTrigger>
+          </TabsList>
+          {/* On phones the banner's button is already right above the tabs. */}
+          <div className="max-sm:hidden">
+            <BookingDialog student={student} label="Book consultation" />
+          </div>
+        </div>
         <TabsContent value="todo">
           <ConsultationList
             view="todo"

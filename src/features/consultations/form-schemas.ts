@@ -2,13 +2,23 @@ import { z } from "zod";
 import { getBrowserTimeZone, localInputToUtc } from "@/lib/dates";
 import { consultationDetailsSchema, scheduledAtSchema } from "./schemas";
 
+function describeMissing(date?: string, time?: string): string {
+  if (date) return "Choose a time";
+  if (time) return "Choose a date";
+  return "Choose a date and a time";
+}
+
 /**
  * The date picker gives a local time with no timezone. This converts
  * it to UTC, then applies the same rules as the API.
  */
 const localScheduledAt = z
   .string()
-  .regex(/T\d{2}:\d{2}$/, { error: "Choose a date and a time", abort: true })
+  .superRefine((value, context) => {
+    const [date, time] = value.split("T");
+    if (date && time) return;
+    context.addIssue({ code: "custom", message: describeMissing(date, time) });
+  })
   .transform((value, context) => {
     const utc = localInputToUtc(value, getBrowserTimeZone());
     if (utc) return utc;
