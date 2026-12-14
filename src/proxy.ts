@@ -1,6 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { buildContentSecurityPolicy } from "@/lib/content-security-policy";
 import { refreshSession } from "@/lib/supabase/proxy";
 
+const CSP_HEADER = "Content-Security-Policy";
 const PUBLIC_PAGES = ["/login", "/signup"];
 
 /**
@@ -8,6 +11,16 @@ const PUBLIC_PAGES = ["/login", "/signup"];
  * This is a convenience, not a security check: every API route checks access.
  */
 export async function proxy(request: NextRequest) {
+  const policy = buildContentSecurityPolicy(randomUUID());
+  // Next.js reads the nonce from here and adds it to its own scripts.
+  request.headers.set(CSP_HEADER, policy);
+
+  const response = await route(request);
+  response.headers.set(CSP_HEADER, policy);
+  return response;
+}
+
+async function route(request: NextRequest): Promise<NextResponse> {
   const { response, isLoggedIn } = await refreshSession(request);
   const { pathname } = request.nextUrl;
 

@@ -16,8 +16,11 @@ export const signupSchema = z.object({
   password: z
     .string()
     .min(1, { error: "Create a password", abort: true })
-    // Supabase hashes with bcrypt, which only supports 72 bytes.
-    .max(72, "Use 72 characters or fewer")
+    // Supabase hashes with bcrypt, which only supports 72 bytes. Accents and
+    // emoji use more than one byte each.
+    .refine((password) => new TextEncoder().encode(password).length <= 72, {
+      error: "Use a shorter password (up to 72 characters)",
+    })
     .superRefine((password, context) => {
       const unmetRule = PASSWORD_RULES.find(({ isMet }) => !isMet(password));
       if (unmetRule) context.addIssue(unmetRule.error);

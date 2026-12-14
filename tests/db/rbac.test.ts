@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStudent, grantRole } from "../support/database";
+import { clientWithToken, createStudent, grantRole } from "../support/database";
 
 const PERMISSION_DENIED = "42501";
 
@@ -30,6 +30,17 @@ describe("roles and permissions", () => {
     expect(read.error?.code).toBe(PERMISSION_DENIED);
     expect(promote.error?.code).toBe(PERMISSION_DENIED);
     expect(widen.error?.code).toBe(PERMISSION_DENIED);
+  });
+
+  it("ends access at logout, even for a copied token", async () => {
+    const { client } = await createStudent();
+    const { data } = await client.auth.getSession();
+    const thief = clientWithToken(data.session!.access_token);
+    const before = await thief.rpc("my_permissions");
+    await client.auth.signOut({ scope: "local" });
+    const after = await thief.rpc("my_permissions");
+    expect(before.data).toEqual(["consultations.manage_own"]);
+    expect(after.data).toEqual([]);
   });
 
   it("applies a role change without a new login", async () => {

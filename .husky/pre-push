@@ -1,2 +1,2 @@
 npm run typecheck
-npm run test:unit -- --passWithNoTests
+npm run test:unit

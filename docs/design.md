@@ -58,7 +58,7 @@ New roles are added by migration and assigned by SQL. An in-app role editor woul
 
 **Access:** users have no direct access to the RBAC tables, not even to read, so self-promotion isn't possible through the API or the Data API.
 
-**Permission lookup:** one `SECURITY DEFINER` function (it runs with its owner's rights) in a non-exposed `private` schema returns the current user's permissions. It needs those rights because users can't read the tables themselves. Policies use it directly; the API reaches it through a thin public wrapper. It takes no user ID, so nobody can look up someone else. Changes apply on the next request.
+**Permission lookup:** one `SECURITY DEFINER` function (it runs with its owner's rights) in a non-exposed `private` schema returns the current user's permissions. It needs those rights because users can't read the tables themselves. Policies use it directly; the API reaches it through a thin public wrapper. It takes no user ID, so nobody can look up someone else. Changes apply on the next request. It also checks that the token's session still exists, so logging out ends access at once instead of when the token expires. The cost is one more indexed lookup, and a dependency on Supabase's `auth.sessions` table.
 
 ## Database
 
@@ -122,7 +122,7 @@ RLS controls rows; column grants control fields. Policies wrap calls as `(select
 - All reads and writes go through the API: no Server Actions, and no data fetching in Server Components. Pages use TanStack Query for caching, loading and error states. Layouts only check the session and permissions, for redirects.
   Trade-off: data arrives one request after the page loads, in exchange for a single consistent path to it.
 
-**Pagination:** cursor-based, 20 per page, max 100. Returns `{ data, nextCursor }`. Consultations sort by `(scheduled_at, id)`, latest first. The cursor is validated before use, and timestamps are passed through as strings because JavaScript dates lose Postgres's microseconds.
+**Pagination:** cursor-based, 20 per page, max 100. Returns `{ data, nextCursor }`. Consultations sort by `(scheduled_at, id)`, latest first. The cursor is validated before use, and timestamps are passed through as strings because JavaScript dates lose Postgres's microseconds. Each query also bounds `scheduled_at`, so Postgres can jump to the right place in the index. On 300,000 rows this took a late page from 24 ms to 0.2 ms.
 Trade-off: no page numbers or total, and a booking rescheduled mid-browse can move between pages.
 
 The student list uses "Load more". The admin table uses Previous/Next, remembering the cursors of pages already visited.
@@ -138,7 +138,7 @@ The student list uses "Load more". The admin table uses Previous/Next, rememberi
 **Protection**
 
 - CSRF: data-changing routes reject a request whose `Origin` is missing or doesn't match our host. No GET changes data.
-- Security headers, including `frame-ancestors 'none'` and `nosniff`.
+- A content security policy with a new nonce for each request, so injected scripts do not run. Styles still allow `unsafe-inline`, which the menus and dialogs need. Also `frame-ancestors 'none'` and `nosniff`.
 - `Cache-Control: no-store` on private responses.
 - Environment variables validated at startup.
 - Explicit column selection.
@@ -238,10 +238,10 @@ The cost is a third-party CAPTCHA and some friction at login. It is not built he
 
 ## With more time
 
-- Email confirmation and password reset.
+- Email confirmation and password reset. Confirmation would also stop signup revealing which emails are registered.
 - **Required before launch at scale:** CAPTCHA, a higher login limit, and edge rate limiting. See "Login limits" above.
 - Rate limiting on booking routes, using a shared store or the hosting edge. An in-memory counter fails across several instances.
-- Admin filters, browser tests, stricter script CSP, monitoring.
+- Admin filters, browser tests, monitoring.
 
 ## Possible next step: role editor
 

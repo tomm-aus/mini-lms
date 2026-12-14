@@ -143,12 +143,14 @@ Times are stored as `timestamptz` and shown in the viewer's timezone. The API re
 
 ### Lists load a page at a time
 
-Lists use cursor pagination: each page continues from the last row of the one before. Later pages stay fast, but there are no page numbers or totals.
+Lists use cursor pagination: each page continues from the last row of the one before. Postgres can jump straight to that row in the index, so later pages stay fast. There are no page numbers or totals.
 
 ### Other security measures
 
 - API routes that change data reject requests from other sites.
-- Login gives the same error for a wrong password and an unknown email.
+- Logging out ends access at once. Each request checks that the session still exists, so a copied token stops working too.
+- A content security policy blocks injected scripts.
+- Login gives the same error for a wrong password and an unknown email. Signup does reveal that an email is registered. Fixing that needs email confirmation.
 - Input is checked in the form, again in the API, and again by database constraints.
 - Pages return a 404 to users without permission. The API returns a 403.
 - Logs don't include names, emails or booking reasons.

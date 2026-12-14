@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { signUp, signUpAdmin } from "../support/browser";
+import { Browser, signUp, signUpAdmin } from "../support/browser";
 
 describe("page access", () => {
+  it("only runs inline scripts carrying the request's nonce", async () => {
+    const { response } = await new Browser().request("/login");
+    const policy = response.headers.get("content-security-policy") ?? "";
+    expect(policy).toMatch(/script-src 'self' 'nonce-[\w-]+'/);
+    expect(policy).not.toMatch(/script-src[^;]*unsafe-inline/);
+  });
+
   it("hides admin pages from students", async () => {
     const { browser } = await signUp();
     const root = await browser.request("/admin");

@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { nameSchema } from "@/lib/name-schema";
+import { textSchema } from "@/lib/text-schema";
 
 /** Limits match the CHECK constraints on the consultations table. */
 export const consultationDetailsSchema = z.object({
   firstName: nameSchema("first name"),
   lastName: nameSchema("last name"),
-  reason: z
-    .string()
-    .trim()
+  reason: textSchema
     .min(1, "Enter a reason")
     .max(1000, "Use 1000 characters or fewer"),
 });
@@ -37,7 +36,7 @@ export const listConsultationsSchema = z.object({
 });
 
 export const listAllConsultationsSchema = listConsultationsSchema.extend({
-  search: z.string().trim().max(100).optional(),
+  search: textSchema.max(100).optional(),
 });
 
 export type CreateConsultation = z.infer<typeof createConsultationSchema>;

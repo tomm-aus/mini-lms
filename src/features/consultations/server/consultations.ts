@@ -11,7 +11,7 @@ import type {
   ConsultationStatus,
   ConsultationView,
 } from "../types";
-import { decodeCursor, encodeCursor } from "./cursor";
+import { decodeCursor, encodeCursor, type Cursor } from "./cursor";
 import { mapConsultationError } from "./map-consultation-error";
 
 type Tables = Database["public"]["Tables"];
@@ -65,7 +65,14 @@ export async function listConsultations(
   if (studentId) query = query.eq("student_id", studentId);
   if (search) query = query.ilike("search_text", toLikePattern(search));
   if (filter) query = query.in("status", filter.statuses);
-  if (cursor) query = query.or(rowsAfter(cursor, ascending));
+  if (cursor) {
+    const position = decodeCursor(cursor);
+    query = query
+      // Lets Postgres jump to this point in the index. With only the filter
+      // below, it would read every earlier row first.
+      .filter("scheduled_at", ascending ? "gte" : "lte", position.scheduledAt)
+      .or(rowsAfter(position, ascending));
+  }
 
   const { data: rows, error } = await query;
   if (error) throw error;
@@ -145,8 +152,7 @@ export async function updateConsultation(
 }
 
 /** Matches rows sorted after the cursor, using id to separate equal times. */
-function rowsAfter(cursor: string, ascending: boolean): string {
-  const { scheduledAt, id } = decodeCursor(cursor);
+function rowsAfter({ scheduledAt, id }: Cursor, ascending: boolean): string {
   const after = ascending ? "gt" : "lt";
   return `scheduled_at.${after}."${scheduledAt}",and(scheduled_at.eq."${scheduledAt}",id.${after}.${id})`;
 }

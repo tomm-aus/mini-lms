@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
 const securityHeaders = [
-  // Stops other sites embedding the app to trick users into clicking.
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  // Content-Security-Policy is set in src/proxy.ts: it changes every request.
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 ];

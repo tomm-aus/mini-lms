@@ -23,6 +23,13 @@ function connect(key: string): Client {
 export const anonymousClient = connect(publishableKey);
 const serviceClient = connect(secretKey);
 
+/** Uses a token directly, as someone who had copied it would. */
+export function clientWithToken(token: string): Client {
+  return createClient<Database>(url, publishableKey, {
+    accessToken: async () => token,
+  });
+}
+
 /** Signs up through the public API, exactly as an attacker could. */
 export async function createStudent(metadata = {}): Promise<TestUser> {
   const client = connect(publishableKey);

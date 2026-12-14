@@ -25,7 +25,11 @@ export function AdminConsultations() {
         value={searchInput}
         onChange={changeSearch}
       />
-      <AdminConsultationsResults search={search} pages={pages} />
+      <AdminConsultationsResults
+        search={search}
+        isSearchPending={search !== searchInput.trim()}
+        pages={pages}
+      />
     </div>
   );
 }

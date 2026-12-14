@@ -8,11 +8,14 @@ import { AdminConsultationsTable } from "./admin-consultations-table";
 
 interface AdminConsultationsResultsProps {
   search: string;
+  /** True until the latest typing has been applied. */
+  isSearchPending: boolean;
   pages: ReturnType<typeof useCursorPages>;
 }
 
 export function AdminConsultationsResults({
   search,
+  isSearchPending,
   pages,
 }: AdminConsultationsResultsProps) {
   const tableRef = useRef<HTMLElement>(null);
@@ -21,8 +24,8 @@ export function AdminConsultationsResults({
     cursor: pages.cursor,
   });
 
-  if (isError) return <ListError onRetry={() => refetch()} />;
-  if (!data) return <ListSkeleton />;
+  const retryMessage = isError && <ListError onRetry={() => refetch()} />;
+  if (!data) return retryMessage || <ListSkeleton />;
   if (data.data.length === 0) {
     return (
       <p role="status" className="py-6 text-muted-foreground">
@@ -35,8 +38,10 @@ export function AdminConsultationsResults({
 
   const { nextCursor } = data;
   const isFirstPage = pages.pageNumber === 1;
-  // While loading, the old page's cursor must not be used a second time.
-  const canGoNext = nextCursor !== null && !isPlaceholderData;
+  // The rows on screen may belong to an earlier page or search. Their cursor
+  // would continue from the wrong place.
+  const isOutdated = isPlaceholderData || isSearchPending;
+  const canGoNext = nextCursor !== null && !isOutdated;
 
   // Starts the new page from its first row, for keyboard users too.
   const showTableTop = () => {
@@ -55,6 +60,7 @@ export function AdminConsultationsResults({
 
   return (
     <>
+      {retryMessage}
       <AdminConsultationsTable ref={tableRef} consultations={data.data} />
       <PageControls
         pageNumber={pages.pageNumber}

@@ -20,7 +20,8 @@ describe("signupSchema password", () => {
     ["abc123", "Use at least 8 characters"],
     ["12345678", "Include at least one letter (a–z)"],
     ["abcdefgh", "Include at least one number"],
-    ["a1".repeat(37), "Use 72 characters or fewer"],
+    ["a1".repeat(37), "Use a shorter password (up to 72 characters)"],
+    ["é".repeat(40) + "a1", "Use a shorter password (up to 72 characters)"],
     ["abcdefg1", undefined],
   ])("checks %s", (password, message) => {
     expect(passwordError(password)).toBe(message);

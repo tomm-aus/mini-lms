@@ -95,6 +95,14 @@ describe("consultations API", () => {
     expect(reschedule.response.status).toBe(409);
   });
 
+  it("rejects text that Postgres cannot store", async () => {
+    const { response } = await student.browser.post(PATH, {
+      ...details(daysFromNow(8)),
+      reason: "a\0b",
+    });
+    expect(response.status).toBe(400);
+  });
+
   it("saves a double-clicked booking once", async () => {
     const input = details(daysFromNow(6));
     const clicks = await Promise.all([

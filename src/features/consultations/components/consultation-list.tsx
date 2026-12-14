@@ -25,8 +25,8 @@ export function ConsultationList({
   const { data, isError, refetch, hasNextPage, fetchNextPage, ...query } =
     useConsultations(view);
 
-  if (isError) return <ListError onRetry={() => refetch()} />;
-  if (!data) return <ListSkeleton />;
+  const retryMessage = isError && <ListError onRetry={() => refetch()} />;
+  if (!data) return retryMessage || <ListSkeleton />;
 
   const next = view === "todo" && data.find((item) => !isOverdue(item));
   // The button just pressed disappears with its card. Without this, keyboard
@@ -64,6 +64,7 @@ export function ConsultationList({
           Load more
         </Button>
       )}
+      {retryMessage}
       {children}
     </section>
   );

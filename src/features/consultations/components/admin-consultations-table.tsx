@@ -21,12 +21,13 @@ export function AdminConsultationsTable({
   ref,
 }: AdminConsultationsTableProps) {
   return (
-    // Focusable so keyboard users can scroll it sideways on small screens.
+    // Focusable so keyboard users can scroll it sideways on small screens. The
+    // table's own wrapper must not scroll too, because it cannot be focused.
     <section
       ref={ref}
       tabIndex={0}
       aria-label="Consultations table"
-      className="scroll-mt-4 overflow-x-auto rounded-2xl border bg-card shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="scroll-mt-4 *:data-[slot=table-container]:overflow-visible overflow-x-auto rounded-2xl border bg-card shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <Table>
         <TableHeader>
