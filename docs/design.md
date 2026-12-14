@@ -28,7 +28,7 @@ Hiding Supabase from the browser is not the security boundary. RLS is.
 ## Auth and sessions
 
 - Route Handlers for signup, login and logout replace the starter's auth code.
-- Supabase env vars have no `NEXT_PUBLIC_` prefix. The app never holds the secret key; only the seed script does.
+- Supabase env vars have no `NEXT_PUBLIC_` prefix. The app never holds the secret key. Only the seed script and tests use it.
 - Cookies: `httpOnly`, `SameSite=Lax`, `Secure` in production. The proxy and server client share one cookie config.
 - `proxy.ts` refreshes tokens and redirects logged-out page visits to login. It is not a security check, and it never redirects `/api/*`.
 - Pages return a 404 to users without the permission, so they do not reveal what exists. The API returns a 403, because callers need the exact reason. A 403 page would also be reasonable, but Next.js support for it is still experimental.
@@ -58,7 +58,7 @@ New roles are added by migration and assigned by SQL. An in-app role editor woul
 
 **Access:** users have no direct access to the RBAC tables, not even to read, so self-promotion isn't possible through the API or the Data API.
 
-**Permission lookup:** one `SECURITY DEFINER` function (it runs with its owner's rights) in a non-exposed `private` schema returns the current user's permissions. It needs those rights because users can't read the tables themselves. Policies use it directly; the API reaches it through a thin public wrapper. It takes no user ID, so nobody can look up someone else. Changes apply on the next request. It also checks that the token's session still exists, so logging out ends access at once instead of when the token expires. The cost is one more indexed lookup, and a dependency on Supabase's `auth.sessions` table.
+**Permission lookup:** one `SECURITY DEFINER` function (it runs with its owner's rights) in a non-exposed `private` schema returns the current user's permissions. It needs those rights because users can't read the tables themselves. Policies use it directly; the API reaches it through a thin public wrapper. It takes no user ID, so nobody can look up someone else. Changes apply on the next request. It also checks that the token's session still exists, so logging out ends access at once instead of when the token expires. Supabase documents this check. The cost is one more indexed lookup, and a dependency on its `auth.sessions` table. If session time limits are turned on later, they need an extra check, because timed-out rows are not removed at once.
 
 ## Database
 
@@ -77,10 +77,11 @@ New roles are added by migration and assigned by SQL. An in-app role editor woul
 | `student_id`                   | uuid → `auth.users` (restrict), not null, default `auth.uid()` |
 | `first_name`, `last_name`      | text, not blank, max 100                                       |
 | `reason`                       | text, not blank, max 1000                                      |
-| `scheduled_at`                 | timestamptz, not null                                          |
+| `scheduled_at`                 | timestamptz, not null, before 2100                             |
 | `status`                       | `scheduled` (default), `completed`, `cancelled`                |
 | `completed_at`, `cancelled_at` | timestamptz, set by trigger                                    |
 | `created_at`, `updated_at`     | timestamptz                                                    |
+| `search_text`                  | generated from the names and reason, for admin search          |
 
 **Indexes:** `(student_id, scheduled_at, id)`; `(scheduled_at, id)`; unique `(student_id, scheduled_at)` where not cancelled, to stop duplicate submissions.
 
@@ -116,20 +117,21 @@ RLS controls rows; column grants control fields. Policies wrap calls as `(select
 | `PATCH /api/consultations/:id` (exactly one of `scheduledAt` or `status`) | `manage_own` | 200     |
 | `GET /api/admin/consultations`                                            | `read_all`   | 200     |
 
+- Both lists accept `limit` (up to 100) and `cursor`. The student list also accepts `view` (`todo` or `done`), and the admin list accepts `search`.
 - Error shape: `{ error: { code, message, fieldErrors? } }`
-- 400 invalid, 401 not logged in, 403 missing permission or bad origin, 404 missing _or someone else's_, 409 state conflict or duplicate, 500 generic with details logged server-side only.
+- 400 invalid, 401 not logged in, 403 missing permission or bad origin, 404 missing _or someone else's_, 409 state conflict or duplicate, 500 generic with details logged server-side only, 503 when Supabase Auth cannot answer.
 - "My consultations" always filters by `student_id`, because RLS lets `read_all` users see every row.
 - All reads and writes go through the API: no Server Actions, and no data fetching in Server Components. Pages use TanStack Query for caching, loading and error states. Layouts only check the session and permissions, for redirects.
   Trade-off: data arrives one request after the page loads, in exchange for a single consistent path to it.
 
-**Pagination:** cursor-based, 20 per page, max 100. Returns `{ data, nextCursor }`. Consultations sort by `(scheduled_at, id)`, latest first. The cursor is validated before use, and timestamps are passed through as strings because JavaScript dates lose Postgres's microseconds. Each query also bounds `scheduled_at`, so Postgres can jump to the right place in the index. On 300,000 rows this took a late page from 24 ms to 0.2 ms.
+**Pagination:** cursor-based, 20 per page, max 100. Returns `{ data, nextCursor }`. Consultations sort by `(scheduled_at, id)`: soonest first for Upcoming, latest first for History and the admin list. The cursor is validated before use, and timestamps are passed through as strings because JavaScript dates lose Postgres's microseconds. Each query also bounds `scheduled_at`, so Postgres can jump to the right place in the index. On 300,000 rows this took a late page from 24 ms to 0.2 ms.
 Trade-off: no page numbers or total, and a booking rescheduled mid-browse can move between pages.
 
 The student list uses "Load more". The admin table uses Previous/Next, remembering the cursors of pages already visited.
 
 **Admin search:** matches part of a name or reason through a generated `search_text` column. There is deliberately no trigram index. Under RLS, Postgres must check row access before running a text match, so it cannot use one. Measured on 300,000 rows: under 1 ms for a common word, about 130 ms when nothing matches. If that became too slow, the next step is a permission-checked `SECURITY DEFINER` search function, which could use the index. That moves the access check out of RLS for that one query, so it is not worth it yet.
 
-**Form errors:** shown on submit, then cleared as each one is fixed, so nobody is told off while still typing. Each message sits by its field with an icon, so it never relies on colour alone, and focus moves to the first problem.
+**Form errors:** shown on submit, then cleared as each one is fixed, so nobody is told off while still typing. Each message sits by its field with an icon, so it never relies on colour alone, and focus moves to the first field with a problem.
 
 **Passwords:** at least 8 characters with a letter and a number. One list of rules drives both the signup schema and the live checklist. Supabase enforces the same rules, so calling it directly does not avoid them. Login only checks that a password was entered, so a later rule change would not lock anyone out.
 
@@ -137,7 +139,7 @@ The student list uses "Load more". The admin table uses Previous/Next, rememberi
 
 **Protection**
 
-- CSRF: data-changing routes reject a request whose `Origin` is missing or doesn't match our host. No GET changes data.
+- CSRF: data-changing routes reject a request whose `Origin` is missing or doesn't match our host. A hosting proxy must pass on the original `Host` header, or every change is refused. No GET changes data.
 - A content security policy with a new nonce for each request, so injected scripts do not run. Styles still allow `unsafe-inline`, which the menus and dialogs need. Also `frame-ancestors 'none'` and `nosniff`.
 - `Cache-Control: no-store` on private responses.
 - Environment variables validated at startup.
@@ -211,21 +213,31 @@ UI is checked manually.
 6. Admins can't change bookings, and only book for themselves if also given `student`.
 7. Email confirmation is off locally.
 8. The app runs locally. There is no hosted version.
-9. The booking form offers half-hour times from 7:00 am to 9:00 pm. This is a convenience, not a rule: the API accepts any future time.
+9. A user with bookings cannot be deleted, to protect the records. Erasing someone's data would mean anonymising their bookings first. How long to keep records is a business decision.
+10. The booking form offers half-hour times from 7:00 am to 9:00 pm. This is a convenience, not a rule: the API accepts any future time.
 
 ## Login limits
 
-Supabase Auth limits signup, login and session refresh by IP address. With a BFF it sees our server's IP, so all users share one allowance: by default, 150 logins and refreshes per 5 minutes. Other requests do not count, because the server verifies tokens itself.
+Supabase Auth limits requests by IP address. With a BFF it sees our server's IP, so all users share each allowance. Other requests do not count, because the server verifies tokens itself. That needs a project with asymmetric signing keys. With an older shared secret, every request would also call Auth.
 
-Sessions refresh about hourly, so refreshes alone would reach the limit at about 1,800 active users. At a peak of 12,000 they would need about 1,000 per 5 minutes.
+| Requests                  | Default per 5 minutes | Peak need (estimate)                                                          |
+| ------------------------- | --------------------- | ----------------------------------------------------------------------------- |
+| Login and session refresh | 150                   | 3,000: 12,000 logins over 30 minutes, plus hourly refreshes for 12,000 people |
+| Signup                    | 30                    | 170: 2,000 new students in an hour                                            |
 
-At a peak of 12,000 active users, with everyone logging in over 30 minutes, logins add about 2,000 per 5 minutes.
+On the defaults, refreshes alone reach the limit at about 1,800 active users, at best. `supabase/config.jsonc` raises the signup limit locally so the tests can run.
+
+**Bursts are limited separately.** Supabase accepts about 30 requests at once from one IP, however high the limit is set. Measured on the local Auth version with the limit at 3,000: 30 of 60 simultaneous signups were accepted. Signup and login therefore wait and retry up to three times. With that, all 60 were accepted in under 5 seconds. This only helps once the limit is raised, because the allowance refills too slowly on the defaults.
+
+**When the limit is reached:** an expired session is kept, not deleted, so nobody is logged out by a busy moment. The API returns a 503 and the page retries.
 
 **Required before launch at this scale:**
 
-1. Turn on Supabase's CAPTCHA for login and signup. Supabase checks it itself, so calling Supabase directly does not avoid it. Tested against the local Auth version: login and signup are refused without a CAPTCHA, while session refresh still works without one.
-2. Raise the limit to at least 3,000 per 5 minutes. The CAPTCHA makes the extra password guesses this allows much harder to use. Supabase's docs say the limit can be changed but give no maximum, so confirm this with them first.
-3. Limit login attempts per user IP at the hosting edge, so one attacker cannot use up the shared allowance. Set it high enough for a school sharing one IP.
+1. Turn on Supabase's CAPTCHA for login and signup. Supabase checks it itself, so calling Supabase directly does not avoid it. Tested on the local Auth version: login and signup are refused without a CAPTCHA, while session refresh still works.
+2. Raise both limits to two or three times the peak need: about 6,000 to 9,000 for login and refresh, and 500 for signup. The CAPTCHA makes the extra password guesses this allows much harder to use. Supabase's docs give no maximum, so confirm it with them first.
+3. Limit attempts per user IP at the hosting edge, so one attacker cannot use up the shared allowance. Set it high enough for a school sharing one IP.
+4. Import existing students before launch with a separate admin script, so they do not all sign up in the first week.
+5. Load test login at the expected peak.
 
 The cost is a third-party CAPTCHA and some friction at login. It is not built here, because it needs an external account and would make the project harder to run.
 

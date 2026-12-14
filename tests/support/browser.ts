@@ -32,7 +32,7 @@ export class Browser {
 
     const text = await response.text();
     const isJson = response.headers.get("content-type")?.includes("json");
-    return { response, json: isJson ? JSON.parse(text) : null };
+    return { response, text, json: isJson ? JSON.parse(text) : null };
   }
 
   post(path: string, body: unknown) {
@@ -41,6 +41,13 @@ export class Browser {
 
   patch(path: string, body: unknown) {
     return this.request(path, { method: "PATCH", body });
+  }
+
+  /** A second browser with the same cookies, as if they had been copied. */
+  copy(): Browser {
+    const browser = new Browser();
+    browser.cookies = new Map(this.cookies);
+    return browser;
   }
 
   hasSession(): boolean {

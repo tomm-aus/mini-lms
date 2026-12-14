@@ -1,12 +1,12 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { ErrorMessage } from "@/components/error-message";
 
-export default function AppError({ reset }: { reset: () => void }) {
+/** For errors on a page, so the header stays in place. */
+export default function AppError({ retry }: { retry: () => void }) {
   return (
-    <div role="alert" className="grid justify-items-start gap-4">
-      <p>Something went wrong.</p>
-      <Button onClick={reset}>Try again</Button>
+    <div className="grid flex-1 place-content-center">
+      <ErrorMessage onRetry={retry} />
     </div>
   );
 }

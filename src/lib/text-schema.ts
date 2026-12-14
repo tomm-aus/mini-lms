@@ -1,11 +1,10 @@
 import { z } from "zod";
 
-/** Postgres text cannot store this invisible character. */
-const NULL_CHARACTER = "\0";
+/** Postgres cannot store a null character, or half of an emoji. */
+function isStorable(text: string): boolean {
+  return text.isWellFormed() && !text.includes("\0");
+}
 
-export const textSchema = z
-  .string()
-  .trim()
-  .refine((value) => !value.includes(NULL_CHARACTER), {
-    error: "Remove the invisible characters",
-  });
+export const textSchema = z.string().trim().refine(isStorable, {
+  error: "Remove the unsupported characters",
+});

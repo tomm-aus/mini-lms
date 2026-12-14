@@ -131,7 +131,7 @@ A user has roles, and a role has permissions. The code and the RLS policies chec
 | `consultations.manage_own` | Yes     |       |
 | `consultations.read_all`   |         | Yes   |
 
-This is more than two roles need. I chose it because a new role, such as tutor, can reuse existing permissions without changing every check. Users can't read or edit the role tables, so they can't promote themselves.
+This is more than two roles need. I chose it because a role that combines existing permissions only needs new rows, not code changes. A role with a new kind of access, such as a tutor who sees only their own students, still needs a new permission and policy. Users can't read or edit the role tables, so they can't promote themselves.
 
 ### The database enforces the booking rules
 
@@ -157,9 +157,11 @@ Lists use cursor pagination: each page continues from the last row of the one be
 
 ## Limits
 
-**Logins.** Supabase limits logins and session refreshes to 150 per 5 minutes per IP address by default. Because requests come from the server, all users share that limit. It would be reached at about 1,800 active users.
+**Logins and signups.** Supabase limits these by IP address. Requests come from the server, so all users share the limits. By default that is 150 logins and session refreshes, and 30 signups, every 5 minutes. Refreshes alone would reach it at about 1,800 active users.
 
-Before a launch at that scale I would add a CAPTCHA to login and signup, raise the Supabase limit, and limit attempts per IP at the hosting edge. Supabase can also limit by each user's IP, but that needs the secret key in the app, which I wanted to avoid. The numbers are in [docs/design.md](docs/design.md#login-limits).
+Supabase also accepts only about 30 at once, even with higher limits. Signup and login wait and retry, so a class can sign up together once the limits are raised. If Supabase is too busy to refresh a session, the user stays logged in.
+
+Before a large launch I would add a CAPTCHA to login and signup, raise both limits, limit attempts per IP at the hosting edge, and import existing students in advance. Supabase can also limit by each user's IP, but that needs the secret key in the app, which I wanted to avoid. The numbers and test results are in [docs/design.md](docs/design.md#login-limits).
 
 **Admin search.** I tested it with 300,000 bookings. A common word took under 1 ms. A search with no matches took about 130 ms, because it checks every row.
 
@@ -186,6 +188,8 @@ npm run test:api     # login, permissions, bookings and errors
 ```
 
 The database tests call Supabase directly, as an attacker could. They try to read another student's bookings, book as someone else, and gain the admin role.
+
+The tests leave users and bookings behind. Run `npm run db:reset` and `npm run db:seed` afterwards for clean demo data.
 
 GitHub Actions runs all the tests, linting, type checks and a build on every push to `main` and every pull request.
 

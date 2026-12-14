@@ -88,6 +88,11 @@ describe("consultations API", () => {
     expect(past.json.error.fieldErrors.scheduledAt).toHaveLength(1);
 
     const { id } = await book(student, daysFromNow(4));
+    const movedToPast = await student.browser.patch(`${PATH}/${id}`, {
+      scheduledAt: daysFromNow(-1),
+    });
+    expect(movedToPast.json.error.fieldErrors.scheduledAt).toHaveLength(1);
+
     await student.browser.patch(`${PATH}/${id}`, { status: "cancelled" });
     const reschedule = await student.browser.patch(`${PATH}/${id}`, {
       scheduledAt: daysFromNow(5),
@@ -95,10 +100,14 @@ describe("consultations API", () => {
     expect(reschedule.response.status).toBe(409);
   });
 
-  it("rejects text that Postgres cannot store", async () => {
+  it.each([
+    ["a null character", { reason: "a\0b" }],
+    ["half an emoji", { firstName: "\ud800" }],
+    ["a date past 2099", { scheduledAt: "9999-12-31T23:59:59-12:00" }],
+  ])("rejects %s", async (_, changes) => {
     const { response } = await student.browser.post(PATH, {
       ...details(daysFromNow(8)),
-      reason: "a\0b",
+      ...changes,
     });
     expect(response.status).toBe(400);
   });
@@ -179,14 +188,16 @@ describe("consultations API", () => {
 
   it("pages through equal times without gaps or repeats", async () => {
     const time = new Date(
-      Date.UTC(2200 + randomInt(1000), 0, 1) + randomInt(1e9),
+      Date.UTC(2090 + randomInt(9), 0, 1) + randomInt(1e10),
     ).toISOString();
     const students = await Promise.all(Array.from({ length: 5 }, signUp));
     const booked = await Promise.all(students.map((s) => book(s, time)));
 
+    const bookedIds = booked.map(({ id }) => id).sort();
+    const isDone = () => bookedIds.every((id) => seen.includes(id));
     const seen: string[] = [];
     let cursor: string | null = "";
-    while (cursor !== null) {
+    while (cursor !== null && !isDone()) {
       const query = cursor ? `&cursor=${cursor}` : "";
       const { json } = await admin.browser.request(
         `${ADMIN_PATH}?limit=2${query}`,
@@ -195,7 +206,6 @@ describe("consultations API", () => {
       cursor = json.nextCursor;
     }
 
-    const bookedIds = booked.map(({ id }) => id).sort();
     const seenBookedIds = seen.filter((id) => bookedIds.includes(id)).sort();
     expect(seenBookedIds).toEqual(bookedIds);
     expect(new Set(seen).size).toBe(seen.length);

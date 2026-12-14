@@ -12,7 +12,11 @@ export function showApiError<Values extends FieldValues>(
   }
 
   setError("root", { message: error.message });
-  Object.entries(error.fieldErrors).forEach(([field, messages]) =>
-    setError(field as FieldPath<Values>, { message: messages?.[0] }),
+  Object.entries(error.fieldErrors).forEach(([field, messages], index) =>
+    setError(
+      field as FieldPath<Values>,
+      { message: messages?.[0] },
+      { shouldFocus: index === 0 },
+    ),
   );
 }

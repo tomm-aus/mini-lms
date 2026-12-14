@@ -1,8 +1,12 @@
 import "server-only";
 import { cache } from "react";
 import { z } from "zod";
+import { isAuthUnavailable } from "@/lib/supabase/auth-availability";
 import { createClient, type DatabaseClient } from "@/lib/supabase/server";
 import type { CurrentUser } from "./permissions";
+
+/** Raised by my_permissions, such as after logging out. */
+const SESSION_ENDED = "LMS03";
 
 export interface Session {
   supabase: DatabaseClient;
@@ -15,10 +19,12 @@ export interface Session {
  */
 export const getCurrentSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
+  if (isAuthUnavailable(error)) throw error;
   if (!data) return null;
 
   const permissions = await supabase.rpc("my_permissions");
+  if (permissions.error?.code === SESSION_ENDED) return null;
   if (permissions.error) throw permissions.error;
 
   const { sub: id, email = "", user_metadata: metadata } = data.claims;

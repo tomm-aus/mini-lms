@@ -166,9 +166,12 @@ function toLikePattern(search: string): string {
   return `%${literal}%`;
 }
 
-function toUpdate(input: UpdateConsultation): ConsultationUpdate {
-  if ("status" in input) return { status: input.status };
-  return { scheduled_at: input.scheduledAt };
+/** Only one is ever set. Undefined fields are left out of the request. */
+function toUpdate({
+  scheduledAt,
+  status,
+}: UpdateConsultation): ConsultationUpdate {
+  return { scheduled_at: scheduledAt, status };
 }
 
 function notFound(): ApiError {

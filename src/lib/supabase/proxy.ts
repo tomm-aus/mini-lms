@@ -1,16 +1,23 @@
 import "server-only";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
+import { isAuthUnavailable } from "./auth-availability";
 import { sessionCookieOptions } from "./cookie-options";
 
-/**
- * Refreshes an expiring session. New cookies go onto both the request, for the
- * page or handler about to run, and the response, for the browser.
- */
-export async function refreshSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+export type SessionStatus = "active" | "none" | "unknown";
 
+interface SessionCheck {
+  response: NextResponse;
+  /** "unknown" means Supabase Auth could not answer. */
+  status: SessionStatus;
+}
+
+/** Refreshes an expiring session, and reports whether there is one. */
+export async function refreshSession(
+  request: NextRequest,
+): Promise<SessionCheck> {
+  const changes: Parameters<SetAllCookies>[] = [];
   const supabase = createServerClient(
     env.SUPABASE_URL,
     env.SUPABASE_PUBLISHABLE_KEY,
@@ -18,23 +25,40 @@ export async function refreshSession(request: NextRequest) {
       cookieOptions: sessionCookieOptions,
       cookies: {
         getAll: () => request.cookies.getAll(),
-        setAll(cookiesToSet, cacheHeaders) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value),
-          );
-          response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
-          );
-          // Stops a CDN caching one user's session cookie for another user.
-          Object.entries(cacheHeaders).forEach(([name, value]) =>
-            response.headers.set(name, value),
-          );
-        },
+        setAll: (...change) => void changes.push(change),
       },
     },
   );
 
-  const { data } = await supabase.auth.getClaims();
-  return { response, isLoggedIn: Boolean(data?.claims) };
+  const { data, error } = await supabase.auth.getClaims();
+  // Supabase deletes the cookies after any failed refresh. Keeping them here
+  // means a busy moment does not log people out.
+  if (isAuthUnavailable(error)) {
+    return { response: NextResponse.next({ request }), status: "unknown" };
+  }
+
+  const response = applyCookies(request, changes);
+  return { response, status: data?.claims ? "active" : "none" };
+}
+
+/**
+ * New cookies go onto both the request, for the page or handler about to run,
+ * and the response, for the browser.
+ */
+function applyCookies(
+  request: NextRequest,
+  changes: Parameters<SetAllCookies>[],
+): NextResponse {
+  const cookies = changes.flatMap(([cookiesToSet]) => cookiesToSet);
+  cookies.forEach(({ name, value }) => request.cookies.set(name, value));
+
+  const response = NextResponse.next({ request });
+  cookies.forEach(({ name, value, options }) =>
+    response.cookies.set(name, value, options),
+  );
+  // Stops a CDN caching one user's session cookie for another user.
+  changes
+    .flatMap(([, cacheHeaders]) => Object.entries(cacheHeaders))
+    .forEach(([name, value]) => response.headers.set(name, value));
+  return response;
 }

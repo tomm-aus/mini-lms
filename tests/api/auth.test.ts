@@ -35,6 +35,19 @@ describe("auth API", () => {
     expect(browser.hasSession()).toBe(false);
   });
 
+  it("asks for a new login once a session has ended", async () => {
+    const { browser } = await signUp();
+    const copied = browser.copy();
+    await browser.request("/api/auth/logout", { method: "POST" });
+
+    const api = await copied.request("/api/consultations");
+    const dashboard = await copied.request("/dashboard");
+    const login = await copied.request("/login");
+    expect(api.response.status).toBe(401);
+    expect(dashboard.response.headers.get("location")).toContain("/login");
+    expect(login.response.status).toBe(200);
+  });
+
   it("does not reveal whether an email has an account", async () => {
     const { email } = await signUp();
     const attempt = (address: string) =>

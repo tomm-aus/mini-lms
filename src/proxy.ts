@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import type { ApiErrorBody } from "@/lib/api/api-error";
 import { buildContentSecurityPolicy } from "@/lib/content-security-policy";
 import { refreshSession } from "@/lib/supabase/proxy";
 
@@ -21,20 +22,35 @@ export async function proxy(request: NextRequest) {
 }
 
 async function route(request: NextRequest): Promise<NextResponse> {
-  const { response, isLoggedIn } = await refreshSession(request);
+  const { response, status } = await refreshSession(request);
   const { pathname } = request.nextUrl;
 
   // API callers need a JSON 401 from the route, not a redirect to a page.
   const isApiRequest = pathname.startsWith("/api/");
-  if (isLoggedIn || isApiRequest || PUBLIC_PAGES.includes(pathname)) {
-    return response;
-  }
+  if (status === "unknown" && isApiRequest) return unavailable();
+
+  const isAllowed = status !== "none" || isApiRequest;
+  if (isAllowed || PUBLIC_PAGES.includes(pathname)) return response;
 
   // Keep the refreshed headers, which clear the cookies of an expired session.
   const redirect = NextResponse.redirect(new URL("/login", request.url));
   response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
   redirect.headers.set("Cache-Control", "private, no-store");
   return redirect;
+}
+
+/** Answers here, because a route's own refresh could delete the session. */
+function unavailable(): NextResponse {
+  const body: ApiErrorBody = {
+    error: {
+      code: "auth_unavailable",
+      message: "We’re very busy right now. Try again in a moment.",
+    },
+  };
+  return NextResponse.json(body, {
+    status: 503,
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }
 
 export const config = {

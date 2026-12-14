@@ -26,7 +26,11 @@ export function AdminConsultationsResults({
 
   const retryMessage = isError && <ListError onRetry={() => refetch()} />;
   if (!data) return retryMessage || <ListSkeleton />;
-  if (data.data.length === 0) {
+  const isFirstPage = pages.pageNumber === 1;
+  const isEmpty = data.data.length === 0;
+  // An empty page left over from the last search says nothing about this one.
+  if (isEmpty && isPlaceholderData) return <ListSkeleton />;
+  if (isEmpty && isFirstPage) {
     return (
       <p role="status" className="py-6 text-muted-foreground">
         {search
@@ -37,7 +41,6 @@ export function AdminConsultationsResults({
   }
 
   const { nextCursor } = data;
-  const isFirstPage = pages.pageNumber === 1;
   // The rows on screen may belong to an earlier page or search. Their cursor
   // would continue from the wrong place.
   const isOutdated = isPlaceholderData || isSearchPending;

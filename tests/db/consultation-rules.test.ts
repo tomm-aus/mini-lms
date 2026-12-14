@@ -15,6 +15,7 @@ type ConsultationUpdate =
 const PAST_DATE = "LMS01";
 const CHANGE_NOT_ALLOWED = "LMS02";
 const DUPLICATE = "23505";
+const CHECK_FAILED = "23514";
 
 describe("consultation rules", () => {
   let student: TestUser;
@@ -42,6 +43,18 @@ describe("consultation rules", () => {
     const reschedule = await update(id, { scheduled_at: daysFromNow(-1) });
     expect(insert.error?.code).toBe(PAST_DATE);
     expect(reschedule.error?.code).toBe(PAST_DATE);
+  });
+
+  it.each([
+    ["a date past 2099", { scheduled_at: "9999-12-31T00:00:00Z" }],
+    ["a date of infinity", { scheduled_at: "infinity" }],
+    ["a name padded past the limit", { first_name: `a${" ".repeat(100)}` }],
+    ["a name of only whitespace", { last_name: "\n\t" }],
+  ])("rejects %s", async (_, changes) => {
+    const { error } = await student.client
+      .from("consultations")
+      .insert({ ...bookingInput(daysFromNow(300)), ...changes });
+    expect(error?.code).toBe(CHECK_FAILED);
   });
 
   it("records and clears completion", async () => {

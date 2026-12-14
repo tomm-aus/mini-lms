@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { clientWithToken, createStudent, grantRole } from "../support/database";
+import {
+  bookingInput,
+  clientWithToken,
+  createStudent,
+  grantRole,
+} from "../support/database";
 
 const PERMISSION_DENIED = "42501";
+const SESSION_ENDED = "LMS03";
 
 describe("roles and permissions", () => {
   it("gives a new user only the student permission", async () => {
@@ -40,7 +46,9 @@ describe("roles and permissions", () => {
     await client.auth.signOut({ scope: "local" });
     const after = await thief.rpc("my_permissions");
     expect(before.data).toEqual(["consultations.manage_own"]);
-    expect(after.data).toEqual([]);
+    const bookings = await thief.from("consultations").insert(bookingInput());
+    expect(after.error?.code).toBe(SESSION_ENDED);
+    expect(bookings.error?.code).toBe(PERMISSION_DENIED);
   });
 
   it("applies a role change without a new login", async () => {

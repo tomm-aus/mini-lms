@@ -1,4 +1,4 @@
-import { UserMenu } from "@/features/auth/components/user-menu";
+import type { ReactNode } from "react";
 import {
   hasPermission,
   type CurrentUser,
@@ -32,9 +32,11 @@ const ADMIN_LINKS: NavItem[] = [
 
 interface AppHeaderProps {
   user: CurrentUser;
+  /** The account menu. */
+  children: ReactNode;
 }
 
-export function AppHeader({ user }: AppHeaderProps) {
+export function AppHeader({ user, children }: AppHeaderProps) {
   const allowed = (links: NavItem[]) =>
     links.filter((link) => hasPermission(user, link.permission));
 
@@ -46,12 +48,7 @@ export function AppHeader({ user }: AppHeaderProps) {
         {/* On phones the wrapper drops out, so the links can wrap to new rows. */}
         <div className="ml-auto flex items-center gap-4 max-sm:contents">
           <AdminNav links={allowed(ADMIN_LINKS)} />
-          <div className="max-sm:ml-auto">
-            <UserMenu
-              name={`${user.firstName} ${user.lastName}`.trim()}
-              email={user.email}
-            />
-          </div>
+          <div className="max-sm:ml-auto">{children}</div>
         </div>
       </div>
     </header>

@@ -11,6 +11,8 @@ import { useState, type ReactNode } from "react";
 import { ApiClientError } from "@/lib/api/client";
 
 const MAX_RETRIES = 2;
+/** Stops a reload every time someone returns to the tab. Changes still show at once. */
+const STALE_TIME_IN_MS = 30_000;
 
 /** Lives in the logged-in layout, so cached data is dropped on logout. */
 export function QueryProvider({ children }: { children: ReactNode }) {
@@ -26,7 +28,9 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     return new QueryClient({
       queryCache: new QueryCache({ onError }),
       mutationCache: new MutationCache({ onError }),
-      defaultOptions: { queries: { retry: shouldRetry } },
+      defaultOptions: {
+        queries: { retry: shouldRetry, staleTime: STALE_TIME_IN_MS },
+      },
     });
   });
 

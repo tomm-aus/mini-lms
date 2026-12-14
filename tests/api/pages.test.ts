@@ -3,9 +3,12 @@ import { Browser, signUp, signUpAdmin } from "../support/browser";
 
 describe("page access", () => {
   it("only runs inline scripts carrying the request's nonce", async () => {
-    const { response } = await new Browser().request("/login");
+    const { response, text } = await new Browser().request("/login");
     const policy = response.headers.get("content-security-policy") ?? "";
-    expect(policy).toMatch(/script-src 'self' 'nonce-[\w-]+'/);
+    const nonce = /script-src 'self' 'nonce-([\w-]+)'/.exec(policy)?.[1];
+    const scripts = text.match(/<script[^>]*>/g) ?? [];
+    expect(scripts.length).toBeGreaterThan(0);
+    scripts.forEach((tag) => expect(tag).toContain(`nonce="${nonce}"`));
     expect(policy).not.toMatch(/script-src[^;]*unsafe-inline/);
   });
 
