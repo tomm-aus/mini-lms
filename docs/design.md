@@ -254,6 +254,19 @@ Browser -> Next.js --(user's IP + shared secret)--> auth-gateway --(secret key)-
 | Only raise the shared limit | One attacker could still use it up, and anyone calling Supabase directly would get far more password guesses |
 | Log in from the browser     | Common and reasonable, but JavaScript could read the tokens. Admins can see data about minors                |
 
+## Load test
+
+Run on one laptop (12 cores) that also ran Supabase and the test itself, so the numbers are rough. The database held 300,000 bookings. The traffic was 30% dashboard pages, 30% lists, 30% totals and 10% new bookings, from 40 accounts.
+
+The first test showed the database was not the limit. Next.js used a full core, and Supabase's API layer used several. The dashboard totals made four calls to Supabase: one for permissions and three for counts. `my_consultation_stats()` replaced the three counts with one.
+
+| 100 requests at once, average of 3 runs | Before | After  |
+| --------------------------------------- | ------ | ------ |
+| Requests per second                     | 538    | 636    |
+| Totals, 95% faster than                 | 444 ms | 258 ms |
+
+There were no errors. At 400 at once, one server (before the change) still answered everything, with 95% under 1.3 seconds. Opening 400 connections in the same instant dropped some, probably because macOS queues only 128. Three servers handled more than one, but sharing a laptop hides how well that scales.
+
 ## With more time
 
 - Email confirmation and password reset. Confirmation would also stop signup revealing which emails are registered.

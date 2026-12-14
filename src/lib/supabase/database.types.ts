@@ -147,6 +147,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      my_consultation_stats: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          completed: number;
+          overdue: number;
+          upcoming: number;
+        }[];
+      };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
     };
     Enums: {

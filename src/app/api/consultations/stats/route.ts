@@ -5,9 +5,9 @@ import { requirePermission } from "@/lib/auth/guards";
 import { Permission } from "@/lib/auth/permissions";
 
 export const GET = apiRoute(async () => {
-  const { supabase, user } = await requirePermission(
+  const { supabase } = await requirePermission(
     Permission.ManageOwnConsultations,
   );
-  const stats = await getConsultationStats(supabase, user.id);
+  const stats = await getConsultationStats(supabase);
   return NextResponse.json({ data: stats });
 });

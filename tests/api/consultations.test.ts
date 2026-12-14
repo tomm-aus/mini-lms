@@ -129,6 +129,8 @@ describe("consultations API", () => {
     const other = await book(otherStudent, daysFromNow(7));
 
     expect(await listIds(both)).toEqual([own.id]);
+    const stats = await both.browser.request(`${PATH}/stats`);
+    expect(stats.json.data).toEqual({ upcoming: 1, overdue: 0, completed: 0 });
     const all = await listIds(both, `${ADMIN_PATH}?limit=100`);
     expect(all).toContain(own.id);
     expect(all).toContain(other.id);

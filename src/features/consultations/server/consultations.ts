@@ -83,32 +83,17 @@ export async function listConsultations(
   return { data, nextCursor: hasMore && last ? encodeCursor(last) : null };
 }
 
-/** Counts in the database, so the totals are right whatever has been loaded. */
+/**
+ * Counts the user's own consultations in the database, so the totals are right
+ * whatever has been loaded.
+ */
 export async function getConsultationStats(
   supabase: DatabaseClient,
-  studentId: string,
 ): Promise<ConsultationStats> {
-  const now = new Date().toISOString();
-  const count = (status: ConsultationStatus) =>
-    supabase
-      .from("consultations")
-      .select("id", { count: "exact", head: true })
-      .eq("student_id", studentId)
-      .eq("status", status);
-
-  const [upcoming, overdue, completed] = await Promise.all([
-    count("scheduled").gte("scheduled_at", now),
-    count("scheduled").lt("scheduled_at", now),
-    count("completed"),
-  ]);
-  const error = upcoming.error ?? overdue.error ?? completed.error;
+  const { data, error } = await supabase.rpc("my_consultation_stats").single();
   if (error) throw error;
 
-  return {
-    upcoming: upcoming.count ?? 0,
-    overdue: overdue.count ?? 0,
-    completed: completed.count ?? 0,
-  };
+  return data;
 }
 
 export async function createConsultation(

@@ -168,7 +168,7 @@ A school still shares one IP, so signup and login also wait and retry when Supab
 
 **Admin search.** I tested it with 300,000 bookings. A common word took under 1 ms. A search with no matches took about 130 ms, because it checks every row.
 
-I haven't load tested the whole app.
+**Load.** I load tested the dashboard and booking on my laptop, with 300,000 bookings and 100 requests at once. One server handled about 640 requests a second, and 95% took under about 260 ms. If 12,000 students each opened the dashboard once a minute, that would be about 600 a second, so a real launch needs several servers. The app keeps no state in memory, so they can be added. Everything shared one machine, so these are rough numbers. I haven't tested a hosted setup or a login rush.
 
 ## Assumptions
 
@@ -201,7 +201,7 @@ GitHub Actions runs all the tests, linting, type checks and a build on every pus
 - Email confirmation and password reset
 - The login changes described in [Limits](#limits)
 - Rate limiting on the booking routes
-- A load test of the whole app
+- A load test of a hosted setup, including login
 - Automated browser tests
 - A page for admins to manage roles
 
