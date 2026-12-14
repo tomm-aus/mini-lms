@@ -1,34 +1,9 @@
 import type { ReactNode } from "react";
-import {
-  hasPermission,
-  type CurrentUser,
-  Permission,
-} from "@/lib/auth/permissions";
+import { ADMIN_LINKS, MAIN_LINKS, type NavItem } from "@/config/navigation";
+import { hasPermission, type CurrentUser } from "@/lib/auth/permissions";
 import { AdminNav } from "./admin-nav";
 import { Logo } from "./logo";
 import { MainNav } from "./main-nav";
-
-interface NavItem {
-  href: string;
-  label: string;
-  permission: Permission;
-}
-
-const MAIN_LINKS: NavItem[] = [
-  {
-    href: "/dashboard",
-    label: "My consultations",
-    permission: Permission.ManageOwnConsultations,
-  },
-];
-
-const ADMIN_LINKS: NavItem[] = [
-  {
-    href: "/admin/consultations",
-    label: "All consultations",
-    permission: Permission.ReadAllConsultations,
-  },
-];
 
 interface AppHeaderProps {
   user: CurrentUser;

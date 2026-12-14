@@ -1,8 +1,9 @@
 import { ShieldCheckIcon } from "lucide-react";
+import type { NavItem } from "@/config/navigation";
 import { NavLink } from "./nav-link";
 
 interface AdminNavProps {
-  links: { href: string; label: string }[];
+  links: NavItem[];
 }
 
 /** Set apart by colour and a label, so admin tools never look like student ones. */

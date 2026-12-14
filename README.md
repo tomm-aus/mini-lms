@@ -66,6 +66,7 @@ The browser only calls the Next.js API. The API calls Supabase as the logged-in 
 | --------------------- | ------------------------------------------------------ |
 | `src/app`             | Pages and API routes                                   |
 | `src/features`        | Auth and consultations: components, schemas, data code |
+| `src/config`          | Navigation links and the permission each one needs     |
 | `src/lib`             | Shared code: Supabase clients, permissions, errors     |
 | `supabase/migrations` | Database schema, RLS policies and triggers             |
 | `supabase/functions`  | The login function                                     |

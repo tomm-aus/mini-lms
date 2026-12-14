@@ -1,7 +1,8 @@
+import type { NavItem } from "@/config/navigation";
 import { NavLink } from "./nav-link";
 
 interface MainNavProps {
-  links: { href: string; label: string }[];
+  links: NavItem[];
 }
 
 export function MainNav({ links }: MainNavProps) {
