@@ -23,7 +23,7 @@ export function ConsultationList({
 }: ConsultationListProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const { data, isError, refetch, hasNextPage, fetchNextPage, ...query } =
-    useConsultations(view);
+    useConsultations({ scope: "mine", view });
 
   if (isError) return <ListError onRetry={() => refetch()} />;
   if (!data) return <ListSkeleton />;
