@@ -4,7 +4,12 @@ import { ApiError } from "@/lib/api/api-error";
 import type { Database } from "@/lib/supabase/database.types";
 import type { DatabaseClient } from "@/lib/supabase/server";
 import type { CreateConsultation, UpdateConsultation } from "../schemas";
-import type { Consultation, ConsultationPage } from "../types";
+import type {
+  Consultation,
+  ConsultationPage,
+  ConsultationStatus,
+  ConsultationView,
+} from "../types";
 import { decodeCursor, encodeCursor } from "./cursor";
 import { mapConsultationError } from "./map-consultation-error";
 
@@ -18,9 +23,19 @@ type ConsultationRow = Omit<
 const COLUMNS =
   "id, first_name, last_name, reason, scheduled_at, status, completed_at, cancelled_at, created_at";
 
+const VIEWS: Record<
+  ConsultationView,
+  { statuses: ConsultationStatus[]; soonestFirst: boolean }
+> = {
+  todo: { statuses: ["scheduled"], soonestFirst: true },
+  done: { statuses: ["completed", "cancelled"], soonestFirst: false },
+};
+
 interface ListOptions {
   limit: number;
   cursor?: string;
+  /** Leave out for every status, latest first. */
+  view?: ConsultationView;
   /** Leave out to list every consultation the user is allowed to see. */
   studentId?: string;
 }
@@ -31,18 +46,22 @@ interface ListOptions {
  */
 export async function listConsultations(
   supabase: DatabaseClient,
-  { limit, cursor, studentId }: ListOptions,
+  { limit, cursor, view, studentId }: ListOptions,
 ): Promise<ConsultationPage> {
+  const filter = view && VIEWS[view];
+  const ascending = filter?.soonestFirst ?? false;
+
   let query = supabase
     .from("consultations")
     .select(COLUMNS)
-    .order("scheduled_at", { ascending: false })
-    .order("id", { ascending: false })
+    .order("scheduled_at", { ascending })
+    .order("id", { ascending })
     // One extra row tells us whether there is another page.
     .limit(limit + 1);
 
   if (studentId) query = query.eq("student_id", studentId);
-  if (cursor) query = query.or(rowsAfter(cursor));
+  if (filter) query = query.in("status", filter.statuses);
+  if (cursor) query = query.or(rowsAfter(cursor, ascending));
 
   const { data: rows, error } = await query;
   if (error) throw error;
@@ -94,9 +113,10 @@ export async function updateConsultation(
 }
 
 /** Matches rows sorted after the cursor, using id to separate equal times. */
-function rowsAfter(cursor: string): string {
+function rowsAfter(cursor: string, ascending: boolean): string {
   const { scheduledAt, id } = decodeCursor(cursor);
-  return `scheduled_at.lt."${scheduledAt}",and(scheduled_at.eq."${scheduledAt}",id.lt.${id})`;
+  const after = ascending ? "gt" : "lt";
+  return `scheduled_at.${after}."${scheduledAt}",and(scheduled_at.eq."${scheduledAt}",id.${after}.${id})`;
 }
 
 function toUpdate(input: UpdateConsultation): ConsultationUpdate {

@@ -19,7 +19,7 @@ export const consultationDetailsSchema = z.object({
 });
 
 // Requires Z or an offset. Without one, the moment would be ambiguous.
-const scheduledAt = z.iso
+export const scheduledAtSchema = z.iso
   .datetime({ offset: true, error: "Enter a valid date and time" })
   .refine((value) => Date.parse(value) > Date.now(), {
     error: "Choose a time in the future",
@@ -27,18 +27,19 @@ const scheduledAt = z.iso
   });
 
 export const createConsultationSchema = consultationDetailsSchema.extend({
-  scheduledAt,
+  scheduledAt: scheduledAtSchema,
 });
 
 /** One change per request: either reschedule, or change status. */
 export const updateConsultationSchema = z.union([
-  z.strictObject({ scheduledAt }),
+  z.strictObject({ scheduledAt: scheduledAtSchema }),
   z.strictObject({ status: z.enum(["scheduled", "completed", "cancelled"]) }),
 ]);
 
 export const listConsultationsSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   cursor: z.string().max(500).optional(),
+  view: z.enum(["todo", "done"]).optional(),
 });
 
 export type CreateConsultation = z.infer<typeof createConsultationSchema>;

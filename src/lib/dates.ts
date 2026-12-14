@@ -1,0 +1,49 @@
+import { TZDate } from "@date-fns/tz";
+
+const LOCAL_INPUT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/;
+
+/** A named zone such as Australia/Melbourne, which knows its own DST rules. */
+export function getBrowserTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+/**
+ * Turns a datetime-local value, which has no timezone, into an exact UTC time.
+ * Returns null if that time never happens, such as 2:30am when DST starts.
+ */
+export function localInputToUtc(
+  value: string,
+  timeZone: string,
+): string | null {
+  const match = LOCAL_INPUT.exec(value);
+  if (!match) return null;
+
+  const [year, month, day, hour, minute] = match.slice(1).map(Number);
+  const date = new TZDate(year, month - 1, day, hour, minute, timeZone);
+
+  // A time skipped by DST, or a date like 31 February, rolls forward.
+  const isUnchanged =
+    date.getDate() === day &&
+    date.getHours() === hour &&
+    date.getMinutes() === minute;
+  return isUnchanged ? new Date(date.getTime()).toISOString() : null;
+}
+
+/** The reverse of localInputToUtc, for filling in a datetime-local input. */
+export function utcToLocalInput(iso: string, timeZone: string): string {
+  return new TZDate(iso, timeZone).toISOString().slice(0, 16);
+}
+
+/** Includes the zone name, so nobody has to guess whose time is shown. */
+export function formatInstant(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-AU", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+    timeZone,
+  }).format(new Date(iso));
+}

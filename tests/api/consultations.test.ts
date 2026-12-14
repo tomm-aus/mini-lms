@@ -124,6 +124,30 @@ describe("consultations API", () => {
     expect(all).toContain(other.id);
   });
 
+  it("lists to do soonest first and done latest first", async () => {
+    const account = await signUp();
+    const bookings: Consultation[] = [];
+    for (const day of [3, 1, 2, 5, 4]) {
+      bookings.push(await book(account, daysFromNow(day)));
+    }
+    const [day3, day1, day2, day5, day4] = bookings.map(({ id }) => id);
+    await account.browser.patch(`${PATH}/${day5}`, { status: "completed" });
+    await account.browser.patch(`${PATH}/${day4}`, { status: "cancelled" });
+
+    const firstPage = await account.browser.request(
+      `${PATH}?view=todo&limit=2`,
+    );
+    const { nextCursor, data } = firstPage.json;
+    const secondPage = await listIds(
+      account,
+      `${PATH}?view=todo&limit=2&cursor=${nextCursor}`,
+    );
+
+    expect(data.map(({ id }: Consultation) => id)).toEqual([day1, day2]);
+    expect(secondPage).toEqual([day3]);
+    expect(await listIds(account, `${PATH}?view=done`)).toEqual([day5, day4]);
+  });
+
   it("rejects invalid page options", async () => {
     const badCursor = await student.browser.request(`${PATH}?cursor=tampered`);
     const badLimit = await student.browser.request(`${PATH}?limit=101`);

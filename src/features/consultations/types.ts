@@ -1,5 +1,8 @@
 export type ConsultationStatus = "scheduled" | "completed" | "cancelled";
 
+/** "todo" is scheduled, soonest first. "done" is the rest, latest first. */
+export type ConsultationView = "todo" | "done";
+
 /** The API's shape. Database names never leave the server. */
 export interface Consultation {
   id: string;

@@ -8,6 +8,7 @@ import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api/client";
 import { showApiError } from "@/lib/forms";
 import { loginSchema, signupSchema, type Credentials } from "../schemas";
@@ -63,20 +64,26 @@ export function CredentialsForm({ mode }: CredentialsFormProps) {
       <CardContent>
         {/* method="post" keeps passwords out of the URL if sent before hydration. */}
         <form method="post" onSubmit={submit} className="grid gap-4" noValidate>
-          <FormField
-            label="Email"
-            type="email"
-            autoComplete="email"
-            error={errors.email?.message}
-            {...register("email")}
-          />
-          <FormField
-            label="Password"
-            type="password"
-            autoComplete={passwordAutoComplete}
-            error={errors.password?.message}
-            {...register("password")}
-          />
+          <FormField label="Email" error={errors.email?.message}>
+            {(control) => (
+              <Input
+                {...control}
+                type="email"
+                autoComplete="email"
+                {...register("email")}
+              />
+            )}
+          </FormField>
+          <FormField label="Password" error={errors.password?.message}>
+            {(control) => (
+              <Input
+                {...control}
+                type="password"
+                autoComplete={passwordAutoComplete}
+                {...register("password")}
+              />
+            )}
+          </FormField>
           <FormError message={errors.root?.message} />
           <Button type="submit" disabled={isSubmitting}>
             {title}
