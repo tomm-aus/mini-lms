@@ -1,13 +1,10 @@
 # Mini-LMS: design
 
-Status: approved. The in-app role editor is optional and built only if time allows (see the last section).
-
 ## Goal
 
 Students sign up, book consultations, and manage their own. Admins see every consultation, read-only.
-Graded on implementation, scalability, best practice, security, and consistency of choices.
 
-**Non-goals:** tutors, availability, capacity, durations, notifications, password reset, hosted deployment. The role editor is optional.
+**Non-goals:** tutors, availability, capacity, durations, notifications, password reset, hosted deployment, in-app role editor.
 
 **Stack:** Next.js 16 (App Router), TypeScript, Supabase (`supabase-js`, `@supabase/ssr`, Postgres), shadcn/ui, TanStack Query, Zod, Vitest.
 
@@ -57,7 +54,7 @@ Code asks "can this user do X?", never "is this user an admin?".
 
 A user can hold several roles. New signups get `student` from a database trigger, which ignores any role supplied at signup.
 
-New roles are added by migration and assigned by SQL. The optional editor would remove that step.
+New roles are added by migration and assigned by SQL. An in-app role editor would remove that step (see the last section).
 
 **Access:** users have no direct access to the RBAC tables, not even to read, so self-promotion isn't possible through the API or the Data API.
 
@@ -213,7 +210,7 @@ UI is checked manually.
 5. Overdue incomplete bookings can be rescheduled.
 6. Admins can't change bookings, and only book for themselves if also given `student`.
 7. Email confirmation is off locally.
-8. Submission is a zip of a fresh clone, with the GitHub link in the README. There is no hosted version.
+8. The app runs locally. There is no hosted version.
 9. The booking form offers half-hour times from 7:00 am to 9:00 pm. This is a convenience, not a rule: the API accepts any future time.
 
 ## Login limits
@@ -246,27 +243,11 @@ The cost is a third-party CAPTCHA and some friction at login. It is not built he
 - Rate limiting on booking routes, using a shared store or the hosting edge. An in-memory counter fails across several instances.
 - Admin filters, browser tests, stricter script CSP, monitoring.
 
-## Build order (~10h 45m)
+## Possible next step: role editor
 
-|     | Step                                                               | Time |
-| --- | ------------------------------------------------------------------ | ---- |
-| 1   | Scaffold, local Supabase, git, lint rules, hooks                   | 75m  |
-| 2   | Migrations: RBAC, consultations, RLS, triggers                     | 75m  |
-| 3   | Access and trigger tests, seed                                     | 75m  |
-| 4   | Auth routes, cookies, API guards, headers                          | 90m  |
-| 5   | Consultation API                                                   | 60m  |
-| 6   | GitHub Actions                                                     | 30m  |
-| 7   | Dashboard, booking, reschedule, cancel, complete                   | 2h   |
-| 8   | Admin consultations page                                           | 45m  |
-| 9   | README (with schema diagram) and fresh-clone test: **submittable** | 75m  |
+Not built. Admins would create roles from existing permissions and assign them to users. New permissions still need a migration, because each needs code and a policy.
 
-Step-by-step detail is in `docs/plan.md`.
-
-## Optional: role editor (~2h 30m)
-
-Only after step 9. Admins create roles from existing permissions and assign them to users. New permissions still need a migration, because each needs code and a policy.
-
-It adds a `roles.manage` permission, a `profiles` table (so admins can find users by email without exposing `auth.users`), and `/admin/roles` and `/admin/users` with matching APIs.
+It would add a `roles.manage` permission, a `profiles` table (so admins can find users by email without exposing `auth.users`), and `/admin/roles` and `/admin/users` with matching APIs.
 
 Safety rules, enforced in the database:
 
