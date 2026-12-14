@@ -9,7 +9,7 @@ Graded on implementation, scalability, best practice, security, and consistency 
 
 **Non-goals:** tutors, availability, capacity, durations, notifications, password reset, hosted deployment. The role editor is optional.
 
-**Stack:** Next.js 16 (App Router), TypeScript, Supabase (`supabase-js`, `@supabase/ssr`, Postgres), shadcn/ui, Zod, Vitest.
+**Stack:** Next.js 16 (App Router), TypeScript, Supabase (`supabase-js`, `@supabase/ssr`, Postgres), shadcn/ui, TanStack Query, Zod, Vitest.
 
 ## Architecture: backend-for-frontend (BFF)
 
@@ -17,14 +17,14 @@ Graded on implementation, scalability, best practice, security, and consistency 
 Browser --(httpOnly cookie)--> Next.js --(publishable key + user's JWT)--> Supabase (RLS)
 ```
 
-The browser only talks to Next.js. Next.js calls Supabase *as the logged-in user*, so RLS applies to every query.
+The browser only talks to Next.js. Next.js calls Supabase _as the logged-in user_, so RLS applies to every query.
 
-| Approach | Trade-off | Decision |
-|---|---|---|
-| Browser calls Supabase directly, RLS protects data | Supabase's default and least code; tokens readable by page JavaScript | Rejected |
-| BFF with publishable key and user's JWT | Extra hop; Data API is still publicly reachable, so RLS is essential | **Chosen** |
-| BFF with secret key | Direct access can be closed, but the server bypasses RLS: one missed check exposes everything | Rejected |
-| BFF with direct Postgres, Data API off | Strongest isolation, but drops `supabase-js` for data (required by the brief) | Rejected |
+| Approach                                           | Trade-off                                                                                     | Decision   |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------- |
+| Browser calls Supabase directly, RLS protects data | Supabase's default and least code; tokens readable by page JavaScript                         | Rejected   |
+| BFF with publishable key and user's JWT            | Extra hop; Data API is still publicly reachable, so RLS is essential                          | **Chosen** |
+| BFF with secret key                                | Direct access can be closed, but the server bypasses RLS: one missed check exposes everything | Rejected   |
+| BFF with direct Postgres, Data API off             | Strongest isolation, but drops `supabase-js` for data (required by the brief)                 | Rejected   |
 
 Hiding Supabase from the browser is not the security boundary. RLS is.
 
@@ -41,18 +41,18 @@ Hiding Supabase from the browser is not the security boundary. RLS is.
 
 Code asks "can this user do X?", never "is this user an admin?".
 
-| Approach | Trade-off | Decision |
-|---|---|---|
-| `user_metadata` | Users can edit it themselves | Rejected: unsafe |
-| JWT claim via token hook | No lookup, but role changes wait for token refresh | Revisit if profiling shows lookups matter |
-| Single `role` column | Simplest, but each new role means editing checks everywhere | Rejected |
-| Permission map in TypeScript | RLS can't see it, so rules live in two places | Rejected |
-| Permission tables in Postgres | More tables and a lookup, but one source of truth for API and RLS | **Chosen** |
+| Approach                      | Trade-off                                                         | Decision                                  |
+| ----------------------------- | ----------------------------------------------------------------- | ----------------------------------------- |
+| `user_metadata`               | Users can edit it themselves                                      | Rejected: unsafe                          |
+| JWT claim via token hook      | No lookup, but role changes wait for token refresh                | Revisit if profiling shows lookups matter |
+| Single `role` column          | Simplest, but each new role means editing checks everywhere       | Rejected                                  |
+| Permission map in TypeScript  | RLS can't see it, so rules live in two places                     | Rejected                                  |
+| Permission tables in Postgres | More tables and a lookup, but one source of truth for API and RLS | **Chosen**                                |
 
-| Permission | Allows | student | admin |
-|---|---|---|---|
-| `consultations.manage_own` | Book and manage own consultations | yes | |
-| `consultations.read_all` | View every consultation | | yes |
+| Permission                 | Allows                            | student | admin |
+| -------------------------- | --------------------------------- | ------- | ----- |
+| `consultations.manage_own` | Book and manage own consultations | yes     |       |
+| `consultations.read_all`   | View every consultation           |         | yes   |
 
 A user can hold several roles. New signups get `student` from a database trigger, which ignores any role supplied at signup.
 
@@ -64,25 +64,25 @@ New roles are added by migration and assigned by SQL. The optional editor would 
 
 ## Database
 
-| Table | Columns |
-|---|---|
-| `permissions` | `key` PK, `description`. Changed only by migration |
-| `roles` | `key` PK, `name` |
-| `role_permissions` | PK (`role_key` → roles (cascade), `permission_key` → permissions) |
-| `user_roles` | PK (`user_id` → `auth.users` (cascade), `role_key` → roles (restrict)); index on `role_key` |
+| Table              | Columns                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `permissions`      | `key` PK, `description`. Changed only by migration                                          |
+| `roles`            | `key` PK, `name`                                                                            |
+| `role_permissions` | PK (`role_key` → roles (cascade), `permission_key` → permissions)                           |
+| `user_roles`       | PK (`user_id` → `auth.users` (cascade), `role_key` → roles (restrict)); index on `role_key` |
 
 **`consultations`**
 
-| Column | Rules |
-|---|---|
-| `id` | uuid PK, generated |
-| `student_id` | uuid → `auth.users` (restrict), not null, default `auth.uid()` |
-| `first_name`, `last_name` | text, not blank, max 100 |
-| `reason` | text, not blank, max 1000 |
-| `scheduled_at` | timestamptz, not null |
-| `status` | `scheduled` (default), `completed`, `cancelled` |
-| `completed_at`, `cancelled_at` | timestamptz, set by trigger |
-| `created_at`, `updated_at` | timestamptz |
+| Column                         | Rules                                                          |
+| ------------------------------ | -------------------------------------------------------------- |
+| `id`                           | uuid PK, generated                                             |
+| `student_id`                   | uuid → `auth.users` (restrict), not null, default `auth.uid()` |
+| `first_name`, `last_name`      | text, not blank, max 100                                       |
+| `reason`                       | text, not blank, max 1000                                      |
+| `scheduled_at`                 | timestamptz, not null                                          |
+| `status`                       | `scheduled` (default), `completed`, `cancelled`                |
+| `completed_at`, `cancelled_at` | timestamptz, set by trigger                                    |
+| `created_at`, `updated_at`     | timestamptz                                                    |
 
 **Indexes:** `(student_id, scheduled_at, id)`; `(scheduled_at, id)`; unique `(student_id, scheduled_at)` where not cancelled, to stop duplicate submissions.
 
@@ -90,10 +90,10 @@ New roles are added by migration and assigned by SQL. The optional editor would 
 
 Revoke everything from `anon` and `authenticated` first, then grant only the following. `anon` gets nothing.
 
-| Table | Read | Write |
-|---|---|---|
-| `consultations` | own with `manage_own`, or any with `read_all` | own with `manage_own`. Insert: names, `reason`, `scheduled_at`. Update: `scheduled_at`, `status`. No delete |
-| `permissions`, `roles`, `role_permissions`, `user_roles` | none | none |
+| Table                                                    | Read                                          | Write                                                                                                       |
+| -------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `consultations`                                          | own with `manage_own`, or any with `read_all` | own with `manage_own`. Insert: names, `reason`, `scheduled_at`. Update: `scheduled_at`, `status`. No delete |
+| `permissions`, `roles`, `role_permissions`, `user_roles` | none                                          | none                                                                                                        |
 
 RLS controls rows; column grants control fields. Policies wrap calls as `(select ...)`, so they run once per query, not per row.
 
@@ -107,20 +107,21 @@ RLS controls rows; column grants control fields. Policies wrap calls as `(select
 
 ## API
 
-| Route | Needs | Success |
-|---|---|---|
-| `POST /api/auth/signup` | | 201 |
-| `POST /api/auth/login` | | 200 |
-| `POST /api/auth/logout` | | 204 |
-| `GET /api/consultations` | `manage_own` | 200 |
-| `POST /api/consultations` | `manage_own` | 201 |
-| `PATCH /api/consultations/:id` (exactly one of `scheduledAt` or `status`) | `manage_own` | 200 |
-| `GET /api/admin/consultations` | `read_all` | 200 |
+| Route                                                                     | Needs        | Success |
+| ------------------------------------------------------------------------- | ------------ | ------- |
+| `POST /api/auth/signup`                                                   |              | 201     |
+| `POST /api/auth/login`                                                    |              | 200     |
+| `POST /api/auth/logout`                                                   |              | 204     |
+| `GET /api/consultations`                                                  | `manage_own` | 200     |
+| `POST /api/consultations`                                                 | `manage_own` | 201     |
+| `PATCH /api/consultations/:id` (exactly one of `scheduledAt` or `status`) | `manage_own` | 200     |
+| `GET /api/admin/consultations`                                            | `read_all`   | 200     |
 
 - Error shape: `{ error: { code, message, fieldErrors? } }`
-- 400 invalid, 401 not logged in, 403 missing permission or bad origin, 404 missing *or someone else's*, 409 state conflict or duplicate, 500 generic with details logged server-side only.
+- 400 invalid, 401 not logged in, 403 missing permission or bad origin, 404 missing _or someone else's_, 409 state conflict or duplicate, 500 generic with details logged server-side only.
 - "My consultations" always filters by `student_id`, because RLS lets `read_all` users see every row.
-- Server Components call the same data functions as the GET handlers, avoiding an HTTP call to ourselves. Mutations go through the API, then refresh the page.
+- All reads and writes go through the API: no Server Actions, and no data fetching in Server Components. Pages use TanStack Query for caching, loading and error states. Layouts only check the session and permissions, for redirects.
+  Trade-off: data arrives one request after the page loads, in exchange for a single consistent path to it.
 
 **Pagination:** cursor-based, 20 per page, max 100. Returns `{ data, nextCursor }`. Consultations sort by `(scheduled_at, id)`, latest first. The cursor is validated before use, and timestamps are passed through as strings because JavaScript dates lose Postgres's microseconds.
 Trade-off: no page numbers or total, and a booking rescheduled mid-browse can move between pages.
@@ -212,17 +213,17 @@ UI is checked manually.
 
 ## Build order (~10h 45m)
 
-| | Step | Time |
-|---|---|---|
-| 1 | Scaffold, local Supabase, git, lint rules, hooks | 75m |
-| 2 | Migrations: RBAC, consultations, RLS, triggers | 75m |
-| 3 | Access and trigger tests, seed | 75m |
-| 4 | Auth routes, cookies, API guards, headers | 90m |
-| 5 | Consultation API | 60m |
-| 6 | GitHub Actions | 30m |
-| 7 | Dashboard, booking, reschedule, cancel, complete | 2h |
-| 8 | Admin consultations page | 45m |
-| 9 | README (with schema diagram) and fresh-clone test: **submittable** | 75m |
+|     | Step                                                               | Time |
+| --- | ------------------------------------------------------------------ | ---- |
+| 1   | Scaffold, local Supabase, git, lint rules, hooks                   | 75m  |
+| 2   | Migrations: RBAC, consultations, RLS, triggers                     | 75m  |
+| 3   | Access and trigger tests, seed                                     | 75m  |
+| 4   | Auth routes, cookies, API guards, headers                          | 90m  |
+| 5   | Consultation API                                                   | 60m  |
+| 6   | GitHub Actions                                                     | 30m  |
+| 7   | Dashboard, booking, reschedule, cancel, complete                   | 2h   |
+| 8   | Admin consultations page                                           | 45m  |
+| 9   | README (with schema diagram) and fresh-clone test: **submittable** | 75m  |
 
 Step-by-step detail is in `docs/plan.md`.
 

@@ -6,13 +6,13 @@
 
 **Architecture:** The browser talks only to Next.js, which calls Supabase as the logged-in user. Postgres (RLS, grants, triggers) is the security boundary; the API adds clear errors and early checks.
 
-**Tech Stack:** Next.js 16, TypeScript, Supabase, Zod, react-hook-form, shadcn/ui, Vitest.
+**Tech Stack:** Next.js 16, TypeScript, Supabase, Zod, TanStack Query, react-hook-form, shadcn/ui, Vitest.
 
 **Spec:** `docs/design.md`
 
 ## Global Constraints
 
-- No Server Actions. No `NEXT_PUBLIC_` Supabase variables. The app never reads the secret key.
+- No Server Actions and no data fetching in Server Components: all data goes through the API. No `NEXT_PUBLIC_` Supabase variables. The app never reads the secret key.
 - Never `getSession()` on the server; use `getClaims()`.
 - Guard clauses, max nesting depth 2, no `else` after `return`, one component per file (except `components/ui`).
 - kebab-case files, PascalCase components, snake_case SQL, camelCase JSON.
@@ -51,6 +51,7 @@
 **Files:** `supabase/migrations/*_rbac.sql`, `*_consultations.sql`; `src/lib/supabase/database.types.ts` (generated); `tests/db/helpers.ts`, `tests/db/schema.test.ts`
 
 **Produces:**
+
 - `private.current_permissions() returns setof text`: security definer, stable, `search_path = ''`
 - `private.has_permission(text) returns boolean`
 - `public.my_permissions() returns setof text`: the API's wrapper
@@ -80,6 +81,7 @@ Tests call Supabase directly as each user, as an attacker would. Users get uniqu
 **Files:** `src/lib/env.ts`, `src/instrumentation.ts`, `src/proxy.ts`, `src/lib/supabase/{server,proxy,cookie-options}.ts`, `src/lib/api/{api-error,api-route,parse-json}.ts`, `src/lib/auth/guards.ts`, `src/features/auth/**`, `src/app/api/auth/{signup,login,logout}/route.ts`, `src/app/(auth)/{login,signup}/page.tsx`, `next.config.ts`, `tests/api/auth.test.ts`
 
 **Produces:**
+
 - `class ApiError extends Error { status; code; fieldErrors? }`
 - `apiRoute(handler)`: request ID, origin check on non-GET, error mapping, `no-store`
 - `parseJson<T>(request, schema: ZodType<T>): Promise<T>`
@@ -99,6 +101,7 @@ API tests call the running app over HTTP, so nothing is mocked.
 **Files:** `src/features/consultations/{schemas,types}.ts`, `src/features/consultations/server/{consultations,cursor,map-error}.ts`, `src/app/api/consultations/route.ts`, `src/app/api/consultations/[id]/route.ts`, `src/app/api/admin/consultations/route.ts`, `tests/unit/{schemas,cursor}.test.ts`, `tests/api/consultations.test.ts`
 
 **Produces:**
+
 - `Consultation = { id, firstName, lastName, reason, scheduledAt, status, completedAt, cancelledAt, createdAt }`
 - `createConsultationSchema`, `updateConsultationSchema` (strict union: `{ scheduledAt }` or `{ status }`), `listQuerySchema` (`limit` 1–100, default 20; optional `cursor`)
 - `listConsultations(supabase, { studentId?, limit, cursor? }): Promise<{ data: Consultation[]; nextCursor: string | null }>`
@@ -125,13 +128,14 @@ API tests call the running app over HTTP, so nothing is mocked.
 **Files:** `src/lib/dates.ts`, `src/lib/api/client.ts`, `src/components/{local-date-time,app-header,pagination-links}.tsx`, `src/features/consultations/components/{booking-form,consultation-list,consultation-card,status-badge,completion-toggle,reschedule-dialog,cancel-dialog,empty-state}.tsx`, `src/app/(app)/dashboard/{page,loading,error}.tsx`, `src/app/page.tsx`, `tests/unit/{dates,client}.test.ts`
 
 **Produces:**
+
 - `localInputToUtc(value: string, timeZone: string): string | null` (null if that local time doesn't exist)
 - `formatInstant(iso: string, timeZone: string): string` (includes the zone label)
 - `apiFetch<T>(path, init?): Promise<T>`, throwing `ApiClientError`; 401 redirects to `/login`
 
 - [ ] Failing date tests for 9:00am: Melbourne `2027-04-03` → `2027-04-02T22:00:00.000Z`, `2027-04-05` → `2027-04-04T23:00:00.000Z`; Brisbane `2027-04-03` → `2027-04-02T23:00:00.000Z`, `2027-04-05` → `2027-04-04T23:00:00.000Z`; Melbourne `2027-10-03T02:30` → null.
 - [ ] Failing client test: a 401 response triggers the login redirect.
-- [ ] Implement with `@date-fns/tz`. Build the UI; refresh the page after each mutation; disable buttons while saving.
+- [ ] Implement with `@date-fns/tz`. Build the UI; fetch with TanStack Query and invalidate the list after each mutation; disable buttons while saving.
 - [ ] The home page sends users to `/dashboard`, `/admin/consultations`, or a "no access" message by permission.
 - [ ] Manual check: book, complete, undo, reschedule, cancel, empty state, server errors, keyboard only. Commit.
 
@@ -139,7 +143,7 @@ API tests call the running app over HTTP, so nothing is mocked.
 
 **Files:** `src/features/consultations/components/admin-consultations-table.tsx`, `src/app/(app)/admin/consultations/{page,loading,error}.tsx`
 
-**Consumes:** `listConsultations` without `studentId`, `requirePermission('consultations.read_all')`, `LocalDateTime`, `PaginationLinks`
+**Consumes:** `GET /api/admin/consultations`, `LocalDateTime`, `PaginationLinks`
 
 - [ ] Read-only table with Next and "Back to first" links. Users without permission are redirected to `/`.
 - [ ] Manual check with more than 20 bookings, and as a student. Commit.
