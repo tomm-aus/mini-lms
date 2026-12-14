@@ -113,6 +113,7 @@ RLS controls rows; column grants control fields. Policies wrap calls as `(select
 | `POST /api/auth/login`                                                    |              | 200     |
 | `POST /api/auth/logout`                                                   |              | 204     |
 | `GET /api/consultations`                                                  | `manage_own` | 200     |
+| `GET /api/consultations/stats`                                            | `manage_own` | 200     |
 | `POST /api/consultations`                                                 | `manage_own` | 201     |
 | `PATCH /api/consultations/:id` (exactly one of `scheduledAt` or `status`) | `manage_own` | 200     |
 | `GET /api/admin/consultations`                                            | `read_all`   | 200     |
@@ -196,7 +197,7 @@ UI is checked manually.
 ## Assumptions
 
 1. Anyone can sign up and becomes a student.
-2. Names are the attending student's, stored per booking.
+2. Names are the attending student's, stored per booking. The form starts with the account holder's name, kept in `user_metadata`. Users can edit that metadata, so it is used for display only, never for access.
 3. Students mark their own bookings complete, at any time, as the brief describes.
 4. Completed bookings must be marked incomplete before rescheduling or cancelling.
 5. Overdue incomplete bookings can be rescheduled.
