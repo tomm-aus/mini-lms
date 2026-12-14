@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import {
   hasPermission,
   type CurrentUser,
-  type Permission,
+  Permission,
 } from "@/lib/auth/permissions";
 import { AdminNav } from "./admin-nav";
 import { Logo } from "./logo";
@@ -18,7 +18,7 @@ const MAIN_LINKS: NavItem[] = [
   {
     href: "/dashboard",
     label: "My consultations",
-    permission: "consultations.manage_own",
+    permission: Permission.ManageOwnConsultations,
   },
 ];
 
@@ -26,7 +26,7 @@ const ADMIN_LINKS: NavItem[] = [
   {
     href: "/admin/consultations",
     label: "All consultations",
-    permission: "consultations.read_all",
+    permission: Permission.ReadAllConsultations,
   },
 ];
 

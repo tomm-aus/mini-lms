@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { AdminConsultations } from "@/features/consultations/components/admin-consultations";
 import { requirePagePermission } from "@/lib/auth/page-guards";
+import { Permission } from "@/lib/auth/permissions";
 
 export const metadata: Metadata = { title: "All consultations | Mini LMS" };
 
 export default async function AdminConsultationsPage() {
-  await requirePagePermission("consultations.read_all");
+  await requirePagePermission(Permission.ReadAllConsultations);
 
   return (
     <div className="grid gap-6">

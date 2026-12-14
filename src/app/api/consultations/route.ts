@@ -10,10 +10,11 @@ import {
 import { apiRoute } from "@/lib/api/api-route";
 import { parseJson, parseQuery } from "@/lib/api/parse";
 import { requirePermission } from "@/lib/auth/guards";
+import { Permission } from "@/lib/auth/permissions";
 
 export const GET = apiRoute(async (request) => {
   const { supabase, user } = await requirePermission(
-    "consultations.manage_own",
+    Permission.ManageOwnConsultations,
   );
   const options = parseQuery(request, listConsultationsSchema);
   // Filter explicitly: RLS lets a user who can read all see everyone's rows.
@@ -25,7 +26,9 @@ export const GET = apiRoute(async (request) => {
 });
 
 export const POST = apiRoute(async (request) => {
-  const { supabase } = await requirePermission("consultations.manage_own");
+  const { supabase } = await requirePermission(
+    Permission.ManageOwnConsultations,
+  );
   const input = await parseJson(request, createConsultationSchema);
   const consultation = await createConsultation(supabase, input);
   return NextResponse.json({ data: consultation }, { status: 201 });
