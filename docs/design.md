@@ -216,10 +216,24 @@ UI is checked manually.
 8. Submission is a zip of a fresh clone, with the GitHub link in the README. There is no hosted version.
 9. The booking form offers half-hour times from 7:00 am to 9:00 pm. This is a convenience, not a rule: the API accepts any future time.
 
+## Login limits
+
+Supabase Auth limits signup, login and session refresh by IP address. With a BFF it sees our server's IP, so all users share one allowance: by default, 150 logins and refreshes per 5 minutes. Other requests do not count, because the server verifies tokens itself.
+
+Sessions refresh about hourly, so refreshes alone would reach the limit at about 1,800 active users. At a peak of 12,000 they would need about 1,000 per 5 minutes.
+
+**Launch plan:** turn on Supabase's IP forwarding, so each user's IP gets its own allowance. It needs the secret key on the server. Only a client that makes login calls may use it, never one that reads data, because the key can bypass RLS. The IP must come from the hosting provider's load balancer, not from a value the browser can set. A large school sharing one IP may still need a higher limit.
+
+**Rejected:**
+
+- Only raising the limit: it also gives more password guesses to anyone calling Supabase directly.
+- A separate service to hold the key: another critical dependency on the login path.
+- Login from the browser: common and reasonable, but JavaScript could then read the tokens. Admins can see data about minors, so a stolen token should not work elsewhere.
+
 ## With more time
 
 - Email confirmation and password reset.
-- Forward client IPs to Supabase Auth. Through a BFF, all logins share the server's IP and therefore its rate limit. It needs a hosted project and a secret key.
+- **Required before launch at scale:** forward client IPs to Supabase Auth. See "Login limits" above.
 - Rate limiting on booking routes, using a shared store or the hosting edge. An in-memory counter fails across several instances.
 - Admin filters, browser tests, stricter script CSP, monitoring.
 
