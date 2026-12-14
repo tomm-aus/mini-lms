@@ -12,7 +12,7 @@ You need Node 24 and Docker. Docker must be running, because Supabase runs local
 
 ```bash
 npm install
-npm run db:start     # starts Supabase and applies the migrations (slow the first time)
+npm run db:start     # starts Supabase, with the migrations and login function (slow the first time)
 npm run env:local    # writes .env.local from the running Supabase
 npm run db:seed      # adds demo users and bookings
 npm run dev
@@ -27,6 +27,8 @@ Open http://localhost:3000. The password for every demo account is `password123`
 | `admin@example.com` | Admin   |
 
 To start again with a clean database, run `npm run db:reset` and then `npm run db:seed`. To stop Supabase, run `npm run db:stop`.
+
+If login shows "We're very busy right now", the login function may not be running. Restart Supabase with `npm run db:stop` and `npm run db:start`. To skip the function, empty `AUTH_GATEWAY_SECRET` in `.env.local` and restart the app.
 
 ### Making someone an admin
 
@@ -55,6 +57,7 @@ Admins can view and search every student's bookings. They can't change them.
 
 ```
 Browser  ->  Next.js API routes  ->  Supabase
+                               (login, signup and refresh go through a small function)
 ```
 
 The browser only calls the Next.js API. The API calls Supabase as the logged-in user, so Postgres row level security (RLS) applies to every query. All data goes through API routes. There are no Server Actions.
@@ -65,6 +68,7 @@ The browser only calls the Next.js API. The API calls Supabase as the logged-in 
 | `src/features`        | Auth and consultations: components, schemas, data code |
 | `src/lib`             | Shared code: Supabase clients, permissions, errors     |
 | `supabase/migrations` | Database schema, RLS policies and triggers             |
+| `supabase/functions`  | The login function                                     |
 | `tests`               | Unit, database and API tests                           |
 | `docs/design.md`      | Full design notes                                      |
 
@@ -116,11 +120,11 @@ erDiagram
 
 Login tokens are kept in `httpOnly` cookies, so JavaScript on the page can't read them. This matters most for admins, who can see details about students who may be under 18. It also gives the app one place for validation and errors.
 
-The cost is an extra network hop, more code, and a shared login limit (see [Limits](#limits)). Calling Supabase from the browser is also a reasonable choice, and simpler.
+The cost is an extra network hop, more code, and extra work to give each user their own login limit (see [Limits](#limits)). Calling Supabase from the browser is also a reasonable choice, and simpler.
 
 ### RLS is used
 
-RLS is the main access control. If an API route had a bug, students still couldn't read or change each other's bookings. The app never uses Supabase's secret key, because that key can bypass RLS. Only the local seed script and tests use it, and they read it from the running Supabase instead of a file.
+RLS is the main access control. If an API route had a bug, students still couldn't read or change each other's bookings. The Next.js app never holds Supabase's secret key, because that key can bypass RLS. It is used in two other places: the login function (see [Limits](#limits)), which only forwards signup, login and refresh, and the local seed script and tests. None of them keep it in a file.
 
 ### Roles are made of permissions
 
@@ -157,11 +161,9 @@ Lists use cursor pagination: each page continues from the last row of the one be
 
 ## Limits
 
-**Logins and signups.** Supabase limits these by IP address. Requests come from the server, so all users share the limits. By default that is 150 logins and session refreshes, and 30 signups, every 5 minutes. Refreshes alone would reach it at about 1,800 active users.
+**Logins and signups.** Supabase limits these by IP address: by default, 150 logins and session refreshes, and 30 signups, every 5 minutes. Requests normally come from the server, so all users would share one limit. To avoid that, they go through a small Supabase Edge Function that passes on each user's own IP.
 
-Supabase also accepts only about 30 at once, even with higher limits. Signup and login wait and retry, so a class can sign up together once the limits are raised. If Supabase is too busy to refresh a session, the user stays logged in.
-
-Before a large launch I would add a CAPTCHA to login and signup, raise both limits, limit attempts per IP at the hosting edge, and import existing students in advance. Supabase can also limit by each user's IP, but that needs the secret key in the app, which I wanted to avoid. The numbers and test results are in [docs/design.md](docs/design.md#login-limits).
+A school still shares one IP, so signup and login also wait and retry when Supabase is busy. Before launch, the limits need raising to suit a large school, with a CAPTCHA to discourage password guessing. Supabase's IP forwarding also has to be turned on in its dashboard. The local version can't do that from its settings, so I tested it separately. The steps and results are in [docs/design.md](docs/design.md#login-limits).
 
 **Admin search.** I tested it with 300,000 bookings. A common word took under 1 ms. A search with no matches took about 130 ms, because it checks every row.
 

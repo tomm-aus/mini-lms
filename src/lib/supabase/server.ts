@@ -1,8 +1,9 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { env } from "@/lib/env";
+import { createAuthFetch } from "./auth-gateway";
 import { sessionCookieOptions } from "./cookie-options";
 import type { Database } from "./database.types";
 
@@ -20,6 +21,7 @@ export async function createClient(): Promise<DatabaseClient> {
     env.SUPABASE_PUBLISHABLE_KEY,
     {
       cookieOptions: sessionCookieOptions,
+      global: { fetch: createAuthFetch(await headers()) },
       cookies: {
         getAll: () => cookieStore.getAll(),
         setAll(cookiesToSet) {

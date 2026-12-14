@@ -1,6 +1,7 @@
 import "server-only";
 import type { AuthError } from "@supabase/supabase-js";
 import { ApiError } from "@/lib/api/api-error";
+import { isAuthUnavailable } from "@/lib/supabase/auth-availability";
 
 const AUTH_ERRORS: Record<string, ApiError | undefined> = {
   // Same response for a wrong password and an unknown email, so login cannot
@@ -27,7 +28,15 @@ const AUTH_ERRORS: Record<string, ApiError | undefined> = {
   ),
 };
 
+const UNAVAILABLE = new ApiError(
+  503,
+  "auth_unavailable",
+  "We’re very busy right now. Try again in a moment.",
+);
+
 /** Unknown errors are returned as they are, and become a logged 500. */
 export function mapAuthError(error: AuthError): Error {
-  return AUTH_ERRORS[error.code ?? ""] ?? error;
+  const known = AUTH_ERRORS[error.code ?? ""];
+  if (known) return known;
+  return isAuthUnavailable(error) ? UNAVAILABLE : error;
 }

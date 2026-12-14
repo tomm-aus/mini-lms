@@ -3,6 +3,7 @@ import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { isAuthUnavailable } from "./auth-availability";
+import { createAuthFetch } from "./auth-gateway";
 import { sessionCookieOptions } from "./cookie-options";
 
 export type SessionStatus = "active" | "none" | "unknown";
@@ -23,6 +24,7 @@ export async function refreshSession(
     env.SUPABASE_PUBLISHABLE_KEY,
     {
       cookieOptions: sessionCookieOptions,
+      global: { fetch: createAuthFetch(request.headers) },
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (...change) => void changes.push(change),

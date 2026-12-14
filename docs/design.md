@@ -28,7 +28,7 @@ Hiding Supabase from the browser is not the security boundary. RLS is.
 ## Auth and sessions
 
 - Route Handlers for signup, login and logout replace the starter's auth code.
-- Supabase env vars have no `NEXT_PUBLIC_` prefix. The app never holds the secret key. Only the seed script and tests use it.
+- Supabase env vars have no `NEXT_PUBLIC_` prefix. The app never holds the secret key. Only the auth gateway function, the seed script and the tests use it.
 - Cookies: `httpOnly`, `SameSite=Lax`, `Secure` in production. The proxy and server client share one cookie config.
 - `proxy.ts` refreshes tokens and redirects logged-out page visits to login. It is not a security check, and it never redirects `/api/*`.
 - Pages return a 404 to users without the permission, so they do not reveal what exists. The API returns a 403, because callers need the exact reason. A 403 page would also be reasonable, but Next.js support for it is still experimental.
@@ -218,40 +218,46 @@ UI is checked manually.
 
 ## Login limits
 
-Supabase Auth limits requests by IP address. With a BFF it sees our server's IP, so all users share each allowance. Other requests do not count, because the server verifies tokens itself. That needs a project with asymmetric signing keys. With an older shared secret, every request would also call Auth.
+Supabase Auth limits requests by IP address. With a BFF it normally sees only our server's IP, so all users would share one allowance: 150 logins and session refreshes, and 30 signups, every 5 minutes. Refreshes alone would reach that at about 1,800 active users, and one attacker could use it up for everyone. Other requests do not count, because the server verifies tokens itself. That needs a project with asymmetric signing keys.
 
-| Requests                  | Default per 5 minutes | Peak need (estimate)                                                          |
-| ------------------------- | --------------------- | ----------------------------------------------------------------------------- |
-| Login and session refresh | 150                   | 3,000: 12,000 logins over 30 minutes, plus hourly refreshes for 12,000 people |
-| Signup                    | 30                    | 170: 2,000 new students in an hour                                            |
+**Auth gateway:** signup, login and refresh go through a small Supabase Edge Function, `supabase/functions/auth-gateway`. It passes on the user's own IP, so each IP gets its own allowance.
 
-On the defaults, refreshes alone reach the limit at about 1,800 active users, at best. `supabase/config.jsonc` raises the signup limit locally so the tests can run.
+```
+Browser -> Next.js --(user's IP + shared secret)--> auth-gateway --(secret key)--> Supabase Auth
+```
 
-**Bursts are limited separately.** Supabase accepts about 30 requests at once from one IP, however high the limit is set. Measured on the local Auth version with the limit at 3,000: 30 of 60 simultaneous signups were accepted. Signup and login therefore wait and retry up to three times. With that, all 60 were accepted in under 5 seconds. This only helps once the limit is raised, because the allowance refills too slowly on the defaults.
+- Supabase only accepts a forwarded IP with its secret key, which can bypass RLS. The key stays in the function, so the app never holds it.
+- The app and the function share a separate secret. If it leaked, someone could fake IPs to avoid the limit, but not read any data.
+- The function forwards those three calls and nothing else.
+- The IP is the last address in `X-Forwarded-For`, which the load balancer adds. Earlier ones could be faked.
+- Without `AUTH_GATEWAY_SECRET`, the app calls Supabase directly. That is the off switch if the function fails.
 
-**When the limit is reached:** an expired session is kept, not deleted, so nobody is logged out by a busy moment. The API returns a 503 and the page retries.
+**Tested** on the local Auth version with IP forwarding on. During 60 simultaneous logins from one IP, a user on another IP was let in at once. With the gateway off, that user was refused.
 
-**Required before launch at this scale:**
+**Shared IPs:** a school is still one IP, and Supabase accepts about 30 requests at once from an IP, however high the limit is. Signup and login therefore wait and retry up to three times. With the limit raised, 60 simultaneous signups all got through in under 5 seconds, instead of 30.
 
-1. Turn on Supabase's CAPTCHA for login and signup. Supabase checks it itself, so calling Supabase directly does not avoid it. Tested on the local Auth version: login and signup are refused without a CAPTCHA, while session refresh still works.
-2. Raise both limits to two or three times the peak need: about 6,000 to 9,000 for login and refresh, and 500 for signup. The CAPTCHA makes the extra password guesses this allows much harder to use. Supabase's docs give no maximum, so confirm it with them first.
-3. Limit attempts per user IP at the hosting edge, so one attacker cannot use up the shared allowance. Set it high enough for a school sharing one IP.
-4. Import existing students before launch with a separate admin script, so they do not all sign up in the first week.
+**When a limit is reached, or the gateway fails:** an expired session is kept, not deleted, so nobody is logged out by a busy moment. The API returns a 503 and the page retries.
+
+**Required before launch:**
+
+1. Turn on IP forwarding in the Supabase dashboard, deploy the function, and set the shared secret in both places. The local Supabase settings do not include this switch, so locally the IP is sent but not used.
+2. Check that the hosting load balancer adds the user's IP to the end of `X-Forwarded-For`.
+3. Raise the per-IP limits enough for a large school, and turn on Supabase's CAPTCHA for login and signup to make the extra password guesses harder to use. Supabase checks the CAPTCHA itself, so calling it directly does not avoid it.
+4. Monitor the function, because login depends on it.
 5. Load test login at the expected peak.
 
-The cost is a third-party CAPTCHA and some friction at login. It is not built here, because it needs an external account and would make the project harder to run.
+**Alternatives:**
 
-**Rejected:**
-
-- Forwarding user IPs to Supabase: its official method, but it needs a secret key that can bypass RLS. If that key leaked from the app, every student's data would be exposed.
-- A separate service to hold that key: another critical dependency on the login path.
-- Only raising the limit: it also gives more password guesses to anyone calling Supabase directly.
-- Login from the browser: common and reasonable, but JavaScript could then read the tokens. Admins can see data about minors, so a stolen token should not work elsewhere.
+| Option                      | Why not                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Forward the IP from the app | The app would hold a key that can bypass RLS                                                                 |
+| Only raise the shared limit | One attacker could still use it up, and anyone calling Supabase directly would get far more password guesses |
+| Log in from the browser     | Common and reasonable, but JavaScript could read the tokens. Admins can see data about minors                |
 
 ## With more time
 
 - Email confirmation and password reset. Confirmation would also stop signup revealing which emails are registered.
-- **Required before launch at scale:** CAPTCHA, a higher login limit, and edge rate limiting. See "Login limits" above.
+- **Required before launch:** the steps in "Login limits" above.
 - Rate limiting on booking routes, using a shared store or the hosting edge. An in-memory counter fails across several instances.
 - Admin filters, browser tests, monitoring.
 
