@@ -1,20 +1,26 @@
-import { Badge, type BadgeProps } from "@/components/ui/badge";
-import type { ConsultationStatus } from "../types";
+import type { ComponentProps } from "react";
+import { Badge } from "@/components/ui/badge";
+import { isOverdue } from "../status";
+import type { Consultation } from "../types";
 
-const STATUSES: Record<
-  ConsultationStatus,
-  { label: string; variant: BadgeProps["variant"] }
-> = {
-  scheduled: { label: "Scheduled", variant: "default" },
-  completed: { label: "Completed", variant: "secondary" },
-  cancelled: { label: "Cancelled", variant: "outline" },
+type BadgeStyle = {
+  label: string;
+  variant: ComponentProps<typeof Badge>["variant"];
 };
 
+const STATUSES: Record<Consultation["status"], BadgeStyle> = {
+  scheduled: { label: "Scheduled", variant: "outline" },
+  completed: { label: "Completed", variant: "default" },
+  cancelled: { label: "Cancelled", variant: "secondary" },
+};
+const OVERDUE: BadgeStyle = { label: "Overdue", variant: "destructive" };
+
 interface StatusBadgeProps {
-  status: ConsultationStatus;
+  consultation: Consultation;
 }
 
-export function StatusBadge({ status }: StatusBadgeProps) {
-  const { label, variant } = STATUSES[status];
+export function StatusBadge({ consultation }: StatusBadgeProps) {
+  const isLate = isOverdue(consultation);
+  const { label, variant } = isLate ? OVERDUE : STATUSES[consultation.status];
   return <Badge variant={variant}>{label}</Badge>;
 }

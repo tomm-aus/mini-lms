@@ -25,7 +25,7 @@ export function RescheduleDialog({ consultation }: RescheduleDialogProps) {
           Reschedule
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Reschedule consultation</DialogTitle>
           <DialogDescription>Choose a new date and time.</DialogDescription>

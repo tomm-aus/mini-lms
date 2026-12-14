@@ -1,40 +1,55 @@
+import { useRef } from "react";
 import { ListError } from "@/components/list-error";
 import { ListSkeleton } from "@/components/list-skeleton";
 import { Button } from "@/components/ui/button";
 import { useConsultations } from "../hooks/use-consultations";
+import { isOverdue } from "../status";
 import type { ConsultationView } from "../types";
 import { ConsultationCard } from "./consultation-card";
 
 interface ConsultationListProps {
   view: ConsultationView;
+  label: string;
   emptyMessage: string;
 }
 
 export function ConsultationList({
   view,
+  label,
   emptyMessage,
 }: ConsultationListProps) {
-  const {
-    data: consultations,
-    isError,
-    refetch,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
-  } = useConsultations(view);
+  const sectionRef = useRef<HTMLElement>(null);
+  const { data, isError, refetch, hasNextPage, fetchNextPage, ...query } =
+    useConsultations(view);
 
   if (isError) return <ListError onRetry={() => refetch()} />;
-  if (!consultations) return <ListSkeleton />;
-  if (consultations.length === 0) {
-    return <p className="py-8 text-muted-foreground">{emptyMessage}</p>;
-  }
+  if (!data) return <ListSkeleton />;
+
+  const next = view === "todo" && data.find((item) => !isOverdue(item));
+  // The button just pressed disappears with its card. Without this, keyboard
+  // and screen reader users would be sent back to the top of the page.
+  const restoreFocus = () => sectionRef.current?.focus();
 
   return (
-    <div className="grid gap-4 py-2">
+    <section
+      ref={sectionRef}
+      tabIndex={-1}
+      aria-label={label}
+      className="grid gap-4 py-2 outline-none"
+    >
+      {data.length === 0 && (
+        <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
+          {emptyMessage}
+        </p>
+      )}
       <ul className="grid gap-4">
-        {consultations.map((consultation) => (
+        {data.map((consultation) => (
           <li key={consultation.id}>
-            <ConsultationCard consultation={consultation} />
+            <ConsultationCard
+              consultation={consultation}
+              isNext={consultation === next}
+              onMoved={restoreFocus}
+            />
           </li>
         ))}
       </ul>
@@ -42,12 +57,12 @@ export function ConsultationList({
         <Button
           variant="outline"
           className="justify-self-center"
-          disabled={isFetchingNextPage}
+          disabled={query.isFetchingNextPage}
           onClick={() => fetchNextPage()}
         >
           Load more
         </Button>
       )}
-    </div>
+    </section>
   );
 }

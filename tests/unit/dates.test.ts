@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { formatInstant, localInputToUtc, utcToLocalInput } from "@/lib/dates";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  describeInstant,
+  formatInstant,
+  localInputToUtc,
+  utcToLocalInput,
+} from "@/lib/dates";
 
 const MELBOURNE = "Australia/Melbourne";
 const BRISBANE = "Australia/Brisbane";
@@ -13,6 +18,8 @@ const CASES = [
 ];
 
 describe("dates", () => {
+  afterEach(() => vi.useRealTimers());
+
   it.each(CASES)("converts %s %s both ways", (timeZone, local, utc) => {
     expect(localInputToUtc(local, timeZone)).toBe(utc);
     expect(utcToLocalInput(utc, timeZone)).toBe(local);
@@ -22,6 +29,15 @@ describe("dates", () => {
     expect(localInputToUtc("2027-10-03T02:30", MELBOURNE)).toBeNull();
     expect(localInputToUtc("2027-02-31T09:00", MELBOURNE)).toBeNull();
     expect(localInputToUtc("", MELBOURNE)).toBeNull();
+  });
+
+  it("describes days by the calendar, not by 24-hour blocks", () => {
+    vi.useFakeTimers({ now: new Date("2027-01-10T12:00:00Z") }); // 11pm
+    const describeLocal = (local: string) =>
+      describeInstant(localInputToUtc(local, MELBOURNE)!, MELBOURNE);
+    expect(describeLocal("2027-01-10T23:30")).toBe("Today, 11:30 pm");
+    expect(describeLocal("2027-01-11T01:00")).toBe("Tomorrow, 1:00 am");
+    expect(describeLocal("2027-01-15T16:00")).toBe("In 5 days, 4:00 pm");
   });
 
   it("labels the timezone, including daylight saving", () => {

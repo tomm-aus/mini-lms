@@ -203,6 +203,7 @@ UI is checked manually.
 6. Admins can't change bookings, and only book for themselves if also given `student`.
 7. Email confirmation is off locally.
 8. Submission is a zip of a fresh clone, with the GitHub link in the README. There is no hosted version.
+9. The booking form offers half-hour times from 7:00 am to 9:00 pm. This is a convenience, not a rule: the API accepts any future time.
 
 ## With more time
 

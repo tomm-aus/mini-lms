@@ -1,3 +1,4 @@
+import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,13 +17,16 @@ export function BookingDialog() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button>Book consultation</Button>
+        <Button>
+          <PlusIcon aria-hidden />
+          Book consultation
+        </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Book a consultation</DialogTitle>
           <DialogDescription>
-            Tell us who it is for and what you need help with.
+            Pick a time, then tell us what you need help with.
           </DialogDescription>
         </DialogHeader>
         <BookingForm onBooked={() => setIsOpen(false)} />

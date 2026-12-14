@@ -6,23 +6,34 @@ import { ConsultationList } from "./consultation-list";
 
 export function StudentDashboard() {
   return (
-    <div className="grid gap-6">
+    <div className="mx-auto grid max-w-3xl gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">My consultations</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">
+          My consultations
+        </h1>
         <BookingDialog />
       </div>
       <Tabs defaultValue="todo">
-        <TabsList>
-          <TabsTrigger value="todo">To do</TabsTrigger>
-          <TabsTrigger value="done">Done</TabsTrigger>
+        <TabsList className="h-12 w-full p-1 sm:w-fit">
+          <TabsTrigger value="todo" className="px-6">
+            Upcoming
+          </TabsTrigger>
+          <TabsTrigger value="done" className="px-6">
+            History
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="todo">
-          <ConsultationList view="todo" emptyMessage="Nothing booked yet." />
+          <ConsultationList
+            view="todo"
+            label="Upcoming consultations"
+            emptyMessage="Nothing booked yet. Choose “Book consultation” to get started."
+          />
         </TabsContent>
         <TabsContent value="done">
           <ConsultationList
             view="done"
-            emptyMessage="Completed and cancelled consultations appear here."
+            label="Past consultations"
+            emptyMessage="Completed and cancelled consultations will appear here."
           />
         </TabsContent>
       </Tabs>

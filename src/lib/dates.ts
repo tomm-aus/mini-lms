@@ -34,6 +34,32 @@ export function utcToLocalInput(iso: string, timeZone: string): string {
   return new TZDate(iso, timeZone).toISOString().slice(0, 16);
 }
 
+/** A short, friendly version for headings, such as "Tomorrow, 4:00 pm". */
+export function describeInstant(iso: string, timeZone: string): string {
+  const days =
+    countDays(iso, timeZone) - countDays(new Date().toISOString(), timeZone);
+  const day = relativeDay.format(days, "day");
+  const time = new Intl.DateTimeFormat("en-AU", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  }).format(new Date(iso));
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${time}`;
+}
+
+const relativeDay = new Intl.RelativeTimeFormat("en-AU", { numeric: "auto" });
+
+/** Counts calendar days, so 11pm today and 1am tomorrow are a day apart. */
+function countDays(iso: string, timeZone: string): number {
+  const date = new TZDate(iso, timeZone);
+  const midnight = Date.UTC(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  );
+  return midnight / (24 * 60 * 60 * 1000);
+}
+
 /** Includes the zone name, so nobody has to guess whose time is shown. */
 export function formatInstant(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-AU", {
