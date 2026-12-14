@@ -1,1 +1,201 @@
 # Mini LMS
+
+A small app where students book consultations and admins can see all of them. Built for the Contour Education software engineer task.
+
+Repository: https://github.com/tomm-aus/mini-lms
+
+Built with Next.js 16 (App Router), TypeScript, Supabase, Tailwind and shadcn/ui.
+
+## Setup
+
+You need Node 24 and Docker. Docker must be running, because Supabase runs locally in containers. You don't need a Supabase account.
+
+```bash
+npm install
+npm run db:start     # starts Supabase and applies the migrations (slow the first time)
+npm run env:local    # writes .env.local from the running Supabase
+npm run db:seed      # adds demo users and bookings
+npm run dev
+```
+
+Open http://localhost:3000. The password for every demo account is `password123`.
+
+| Email               | Role    |
+| ------------------- | ------- |
+| `ada@example.com`   | Student |
+| `sam@example.com`   | Student |
+| `admin@example.com` | Admin   |
+
+To start again with a clean database, run `npm run db:reset` and then `npm run db:seed`. To stop Supabase, run `npm run db:stop`.
+
+### Making someone an admin
+
+New accounts are always students. To add the admin role, open Supabase Studio at http://127.0.0.1:54323 and run this in the SQL editor:
+
+```sql
+insert into public.user_roles (user_id, role_key)
+select id, 'admin' from auth.users where email = 'you@example.com';
+```
+
+It applies on the next request, without logging in again. A user can hold both roles.
+
+## What it does
+
+Students can:
+
+- sign up, log in and log out
+- book a consultation with a first name, last name, reason, date and time
+- see their own bookings and simple totals
+- mark a booking complete or incomplete
+- reschedule or cancel a booking
+
+Admins can view and search every student's bookings. They can't change them.
+
+## How it works
+
+```
+Browser  ->  Next.js API routes  ->  Supabase
+```
+
+The browser only calls the Next.js API. The API calls Supabase as the logged-in user, so Postgres row level security (RLS) applies to every query. All data goes through API routes. There are no Server Actions.
+
+| Folder                | Contents                                               |
+| --------------------- | ------------------------------------------------------ |
+| `src/app`             | Pages and API routes                                   |
+| `src/features`        | Auth and consultations: components, schemas, data code |
+| `src/lib`             | Shared code: Supabase clients, permissions, errors     |
+| `supabase/migrations` | Database schema, RLS policies and triggers             |
+| `tests`               | Unit, database and API tests                           |
+| `docs/design.md`      | Full design notes                                      |
+
+### Database
+
+```mermaid
+erDiagram
+  auth_users ||--o{ consultations : books
+  auth_users ||--o{ user_roles : has
+  roles ||--o{ user_roles : "given to"
+  roles ||--o{ role_permissions : has
+  permissions ||--o{ role_permissions : "part of"
+
+  consultations {
+    uuid id PK
+    uuid student_id FK
+    text first_name
+    text last_name
+    text reason
+    timestamptz scheduled_at
+    enum status "scheduled, completed, cancelled"
+    timestamptz completed_at
+    timestamptz cancelled_at
+    timestamptz created_at
+    timestamptz updated_at
+    text search_text "generated, for admin search"
+  }
+  user_roles {
+    uuid user_id PK, FK
+    text role_key PK, FK
+  }
+  roles {
+    text key PK
+    text name
+  }
+  role_permissions {
+    text role_key PK, FK
+    text permission_key PK, FK
+  }
+  permissions {
+    text key PK
+    text description
+  }
+```
+
+## Decisions
+
+### The browser doesn't call Supabase directly
+
+Login tokens are kept in `httpOnly` cookies, so JavaScript on the page can't read them. This matters most for admins, who can see details about students who may be under 18. It also gives the app one place for validation and errors.
+
+The cost is an extra network hop, more code, and a shared login limit (see [Limits](#limits)). Calling Supabase from the browser is also a reasonable choice, and simpler.
+
+### RLS is used
+
+RLS is the main access control. If an API route had a bug, students still couldn't read or change each other's bookings. The app never uses Supabase's secret key, because that key can bypass RLS. Only the local seed script and tests use it, and they read it from the running Supabase instead of a file.
+
+### Roles are made of permissions
+
+A user has roles, and a role has permissions. The code and the RLS policies check permissions, not role names.
+
+| Permission                 | Student | Admin |
+| -------------------------- | ------- | ----- |
+| `consultations.manage_own` | Yes     |       |
+| `consultations.read_all`   |         | Yes   |
+
+This is more than two roles need. I chose it because a new role, such as tutor, can reuse existing permissions without changing every check. Users can't read or edit the role tables, so they can't promote themselves.
+
+### The database enforces the booking rules
+
+A trigger stops bookings in the past and invalid status changes. For example, a cancelled booking can't be reopened. These rules apply even to someone who calls Supabase directly. Cancelled bookings are kept, not deleted.
+
+### Dates are stored in UTC
+
+Times are stored as `timestamptz` and shown in the viewer's timezone. The API rejects dates without a timezone. Tests cover the end of daylight saving in Melbourne, and Brisbane, which doesn't have it.
+
+### Lists load a page at a time
+
+Lists use cursor pagination: each page continues from the last row of the one before. Later pages stay fast, but there are no page numbers or totals.
+
+### Other security measures
+
+- API routes that change data reject requests from other sites.
+- Login gives the same error for a wrong password and an unknown email.
+- Input is checked in the form, again in the API, and again by database constraints.
+- Pages return a 404 to users without permission. The API returns a 403.
+- Logs don't include names, emails or booking reasons.
+
+## Limits
+
+**Logins.** Supabase limits logins and session refreshes to 150 per 5 minutes per IP address by default. Because requests come from the server, all users share that limit. It would be reached at about 1,800 active users.
+
+Before a launch at that scale I would add a CAPTCHA to login and signup, raise the Supabase limit, and limit attempts per IP at the hosting edge. Supabase can also limit by each user's IP, but that needs the secret key in the app, which I wanted to avoid. The numbers are in [docs/design.md](docs/design.md#login-limits).
+
+**Admin search.** I tested it with 300,000 bookings. A common word took under 1 ms. A search with no matches took about 130 ms, because it checks every row.
+
+I haven't load tested the whole app.
+
+## Assumptions
+
+- Anyone can sign up, and every new account is a student.
+- The name on a booking is the person attending. It starts as the account holder's name and can be changed.
+- Students mark their own bookings complete, at any time.
+- A completed booking must be marked incomplete before it can be rescheduled or cancelled.
+- The form offers half-hour times from 7:00 am to 9:00 pm. The API accepts any future time.
+- There are no tutors, time slots or capacity limits, because the brief doesn't mention them.
+- Email confirmation is turned off, so the app is easy to run locally.
+
+## Tests
+
+```bash
+npm run test:unit    # validation, dates, pagination cursors
+npm run test:db      # RLS, roles and booking rules, against local Supabase
+
+# These need the app running in another terminal: npm run build && npm start
+npm run test:api     # login, permissions, bookings and errors
+```
+
+The database tests call Supabase directly, as an attacker could. They try to read another student's bookings, book as someone else, and gain the admin role.
+
+GitHub Actions runs all the tests, linting, type checks and a build on every push to `main` and every pull request.
+
+## With more time
+
+- Email confirmation and password reset
+- The login changes described in [Limits](#limits)
+- Rate limiting on the booking routes
+- A load test of the whole app
+- Automated browser tests
+- A page for admins to manage roles
+
+## Use of AI
+
+I used Claude Code to help design, write and test this project. I made the design decisions and can explain them.
