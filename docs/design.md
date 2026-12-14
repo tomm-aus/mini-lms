@@ -222,18 +222,27 @@ Supabase Auth limits signup, login and session refresh by IP address. With a BFF
 
 Sessions refresh about hourly, so refreshes alone would reach the limit at about 1,800 active users. At a peak of 12,000 they would need about 1,000 per 5 minutes.
 
-**Launch plan:** turn on Supabase's IP forwarding, so each user's IP gets its own allowance. It needs the secret key on the server. Only a client that makes login calls may use it, never one that reads data, because the key can bypass RLS. The IP must come from the hosting provider's load balancer, not from a value the browser can set. A large school sharing one IP may still need a higher limit.
+At a peak of 12,000 active users, with everyone logging in over 30 minutes, logins add about 2,000 per 5 minutes.
+
+**Required before launch at this scale:**
+
+1. Turn on Supabase's CAPTCHA for login and signup. Supabase checks it itself, so calling Supabase directly does not avoid it. Tested against the local Auth version: login and signup are refused without a CAPTCHA, while session refresh still works without one.
+2. Raise the limit to at least 3,000 per 5 minutes. The CAPTCHA makes the extra password guesses this allows much harder to use. Supabase's docs say the limit can be changed but give no maximum, so confirm this with them first.
+3. Limit login attempts per user IP at the hosting edge, so one attacker cannot use up the shared allowance. Set it high enough for a school sharing one IP.
+
+The cost is a third-party CAPTCHA and some friction at login. It is not built here, because it needs an external account and would make the project harder to run.
 
 **Rejected:**
 
+- Forwarding user IPs to Supabase: its official method, but it needs a secret key that can bypass RLS. If that key leaked from the app, every student's data would be exposed.
+- A separate service to hold that key: another critical dependency on the login path.
 - Only raising the limit: it also gives more password guesses to anyone calling Supabase directly.
-- A separate service to hold the key: another critical dependency on the login path.
 - Login from the browser: common and reasonable, but JavaScript could then read the tokens. Admins can see data about minors, so a stolen token should not work elsewhere.
 
 ## With more time
 
 - Email confirmation and password reset.
-- **Required before launch at scale:** forward client IPs to Supabase Auth. See "Login limits" above.
+- **Required before launch at scale:** CAPTCHA, a higher login limit, and edge rate limiting. See "Login limits" above.
 - Rate limiting on booking routes, using a shared store or the hosting edge. An in-memory counter fails across several instances.
 - Admin filters, browser tests, stricter script CSP, monitoring.
 
