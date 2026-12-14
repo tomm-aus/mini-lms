@@ -1,8 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* The app is light only. Without this, shadcn's dark styles would switch on
+   by themselves for anyone whose device is in dark mode. */
+@custom-variant dark (&:is(.dark *));
+
 /* Cool, neutral surfaces. Lime is kept for booking, the main action. */
 :root {
+  color-scheme: light;
   --background: #f6f8fb;
   --foreground: #212121;
   --card: #ffffff;
