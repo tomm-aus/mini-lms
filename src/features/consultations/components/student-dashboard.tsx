@@ -25,7 +25,7 @@ export function StudentDashboard({
   const student = { firstName, lastName };
 
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid w-full max-w-3xl gap-6">
       <StudentHero firstName={firstName}>
         <BookingDialog student={student} label="Book consultation" />
       </StudentHero>

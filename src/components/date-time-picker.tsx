@@ -47,7 +47,7 @@ export function DateTimePicker({
         labels={{ labelDayButton: describeDay }}
         disabled={{ before: new Date() }}
         onSelect={(day) => onChange(`${day ? toDateValue(day) : ""}T${time}`)}
-        className="rounded-lg border bg-card [--cell-size:--spacing(9)] sm:[--cell-size:--spacing(10)]"
+        className="rounded-lg border bg-card [--cell-size:--spacing(8)] min-[375px]:[--cell-size:--spacing(9)] sm:[--cell-size:--spacing(10)]"
       />
       <div className="grid gap-2">
         <Label htmlFor={id}>Time</Label>
