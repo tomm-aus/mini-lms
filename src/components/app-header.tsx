@@ -1,18 +1,19 @@
-import Link from "next/link";
 import { UserMenu } from "@/features/auth/components/user-menu";
 import {
   hasPermission,
   type CurrentUser,
   type Permission,
 } from "@/lib/auth/permissions";
+import { Logo } from "./logo";
+import { NavLink } from "./nav-link";
 
-interface NavLink {
+interface NavItem {
   href: string;
   label: string;
   permission: Permission;
 }
 
-const LINKS: NavLink[] = [
+const LINKS: NavItem[] = [
   {
     href: "/dashboard",
     label: "My consultations",
@@ -34,19 +35,16 @@ export function AppHeader({ user }: AppHeaderProps) {
 
   return (
     <header className="border-b bg-card">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4">
-        <span className="text-lg font-extrabold tracking-tight text-primary">
-          Mini LMS
-        </span>
-        <nav aria-label="Main" className="flex gap-4 text-sm">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
+        <Logo />
+        <nav
+          aria-label="Main"
+          className="flex gap-1 text-sm max-sm:order-last max-sm:w-full"
+        >
           {links.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              className="rounded-sm py-2 font-medium hover:underline"
-            >
+            <NavLink key={href} href={href}>
               {label}
-            </Link>
+            </NavLink>
           ))}
         </nav>
         <div className="ml-auto">

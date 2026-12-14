@@ -11,6 +11,7 @@ import { BookingCallToAction } from "./booking-call-to-action";
 import { BookingDialog } from "./booking-dialog";
 import { ConsultationList } from "./consultation-list";
 import { ConsultationStats } from "./consultation-stats";
+import { StudentHero } from "./student-hero";
 
 interface StudentDashboardProps {
   firstName: string;
@@ -25,17 +26,9 @@ export function StudentDashboard({
 
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-extrabold tracking-tight break-words">
-            {firstName ? `Hello, ${firstName}.` : "Hello."}
-          </h1>
-          <p className="text-muted-foreground">
-            Here’s what’s happening with your consultations.
-          </p>
-        </div>
+      <StudentHero firstName={firstName}>
         <BookingDialog student={student} label="Book consultation" />
-      </div>
+      </StudentHero>
       <ConsultationStats />
       <Tabs defaultValue="todo">
         <TabsList className="h-12 w-full p-1 sm:w-fit">

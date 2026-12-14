@@ -1,8 +1,11 @@
-import { CalendarIcon, UserIcon } from "lucide-react";
-import { LocalDateTime } from "@/components/local-date-time";
+import { UserIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { describeInstant, getBrowserTimeZone } from "@/lib/dates";
+import {
+  describeInstant,
+  getBrowserTimeZone,
+  getTimeZoneLabel,
+} from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { isOverdue } from "../status";
 import type { Consultation } from "../types";
@@ -23,6 +26,7 @@ export function ConsultationCard({
   onMoved,
 }: ConsultationCardProps) {
   const { firstName, lastName, reason, scheduledAt, status } = consultation;
+  const timeZone = getBrowserTimeZone();
   // "Scheduled" is obvious under Upcoming, so only show a status that adds something.
   const showStatus = status !== "scheduled" || isOverdue(consultation);
 
@@ -32,8 +36,11 @@ export function ConsultationCard({
         <DateTile iso={scheduledAt} isHighlighted={isNext} />
         <div className="grid min-w-0 flex-1 gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-bold tracking-tight">
-              {describeInstant(scheduledAt, getBrowserTimeZone())}
+            <h2 className="font-display text-2xl font-bold tracking-tight">
+              {describeInstant(scheduledAt, timeZone)}{" "}
+              <span className="text-sm font-medium tracking-normal text-muted-foreground">
+                {getTimeZoneLabel(scheduledAt, timeZone)}
+              </span>
             </h2>
             {isNext && <Badge>Next up</Badge>}
             {showStatus && <StatusBadge consultation={consultation} />}
@@ -41,18 +48,12 @@ export function ConsultationCard({
           <p className="font-medium break-words whitespace-pre-wrap">
             {reason}
           </p>
-          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <CalendarIcon aria-hidden className="size-4 shrink-0" />
-              <LocalDateTime iso={scheduledAt} />
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <UserIcon aria-hidden className="size-4 shrink-0" />
+            <span className="min-w-0 break-words">
+              {firstName} {lastName}
             </span>
-            <span className="flex min-w-0 items-center gap-1.5">
-              <UserIcon aria-hidden className="size-4 shrink-0" />
-              <span className="min-w-0 break-words">
-                {firstName} {lastName}
-              </span>
-            </span>
-          </div>
+          </p>
         </div>
       </div>
       {status !== "cancelled" && (

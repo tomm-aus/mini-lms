@@ -19,7 +19,11 @@
   --accent-foreground: #212121;
   --destructive: #b42318;
   --border: #dde3ec;
-  --input: #7b8696;
+  --input: #5f86c4;
+  --brand-blue: #007aff;
+  --tint-blue: #dcebff;
+  --tint-lime: #edfbb4;
+  --tint-peach: #ffe4d6;
   --cta: #d6fc3c;
   --cta-foreground: #212121;
   --ring: #0066d6;
@@ -43,6 +47,11 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --font-display: var(--font-bricolage);
+  --color-brand-blue: var(--brand-blue);
+  --color-tint-blue: var(--tint-blue);
+  --color-tint-lime: var(--tint-lime);
+  --color-tint-peach: var(--tint-peach);
   --color-cta: var(--cta);
   --color-cta-foreground: var(--cta-foreground);
   --color-border: var(--border);
@@ -61,6 +70,9 @@
 
   body {
     @apply bg-background text-foreground;
+    /* Dotted like an exercise book. */
+    background-image: radial-gradient(var(--border) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
 
   button:not(:disabled) {

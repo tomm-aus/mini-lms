@@ -1,5 +1,4 @@
-import { XIcon } from "lucide-react";
-import { useState } from "react";
+import type { RefObject } from "react";
 import { toast } from "sonner";
 import { FormError } from "@/components/form-error";
 import { LocalDateTime } from "@/components/local-date-time";
@@ -12,19 +11,27 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { useUpdateConsultation } from "../hooks/use-update-consultation";
 import type { Consultation } from "../types";
 
 interface CancelDialogProps {
   consultation: Consultation;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
   onMoved: () => void;
+  /** The menu item that opens this is gone by the time it closes. */
+  returnFocusRef: RefObject<HTMLButtonElement | null>;
 }
 
 /** Asks first, because cancelling cannot be undone. */
-export function CancelDialog({ consultation, onMoved }: CancelDialogProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function CancelDialog({
+  consultation,
+  isOpen,
+  onOpenChange,
+  onMoved,
+  returnFocusRef,
+}: CancelDialogProps) {
   const { mutateAsync, isPending, error } = useUpdateConsultation(
     consultation.id,
   );
@@ -40,14 +47,13 @@ export function CancelDialog({ consultation, onMoved }: CancelDialogProps) {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="ghost" className="text-destructive">
-          <XIcon aria-hidden />
-          Cancel booking
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocusRef.current?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Cancel this booking?</DialogTitle>
           <DialogDescription>

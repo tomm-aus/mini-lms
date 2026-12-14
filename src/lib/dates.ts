@@ -73,3 +73,12 @@ export function formatInstant(iso: string, timeZone: string): string {
     timeZone,
   }).format(new Date(iso));
 }
+
+/** The zone's short name on that date, such as AEDT in summer. */
+export function getTimeZoneLabel(iso: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-AU", {
+    timeZone,
+    timeZoneName: "short",
+  }).formatToParts(new Date(iso));
+  return parts.find(({ type }) => type === "timeZoneName")?.value ?? timeZone;
+}

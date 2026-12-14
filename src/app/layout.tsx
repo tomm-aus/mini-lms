@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,12 +13,20 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
+const bricolage = Bricolage_Grotesque({
+  display: "swap",
+  subsets: ["latin"],
+  variable: "--font-bricolage",
+});
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-AU">
-      <body className={`${inter.variable} font-sans antialiased`}>
+      <body
+        className={`${inter.variable} ${bricolage.variable} font-sans antialiased`}
+      >
         {children}
       </body>
     </html>

@@ -26,7 +26,11 @@ export function SignupForm() {
   return (
     <AuthCard
       title="Create an account"
-      alternative={{ href: "/login", label: "Log in instead" }}
+      alternative={{
+        prompt: "Already have an account?",
+        href: "/login",
+        label: "Log in",
+      }}
     >
       {/* method="post" keeps passwords out of the URL if sent before hydration. */}
       <form method="post" onSubmit={submit} className="grid gap-4" noValidate>

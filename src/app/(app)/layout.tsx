@@ -10,8 +10,12 @@ export default async function AppLayout({
 
   return (
     <QueryProvider>
-      <AppHeader user={user} />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">{children}</main>
+      <div className="flex min-h-svh flex-col">
+        <AppHeader user={user} />
+        <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+          {children}
+        </main>
+      </div>
       <Toaster position="bottom-center" />
     </QueryProvider>
   );

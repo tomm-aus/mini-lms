@@ -3,7 +3,6 @@ import type { Database } from "../src/lib/supabase/database.types.ts";
 import { readSupabaseStatus } from "./supabase-status.ts";
 
 const DEMO_PASSWORD = "password123";
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
 const LOCAL_HOSTS = ["127.0.0.1", "localhost"];
 
 interface Person {
@@ -61,6 +60,13 @@ async function seedAdmin() {
   if (removed.error) throw removed.error;
 }
 
+function daysFromNowAtFour(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  date.setHours(16, 0, 0, 0);
+  return date.toISOString();
+}
+
 /** Books as the student, so seed data passes the same rules as real data. */
 async function seedStudent(student: Person) {
   const { client } = await signUp(student);
@@ -68,7 +74,7 @@ async function seedStudent(student: Person) {
     first_name: student.firstName,
     last_name: student.lastName,
     reason,
-    scheduled_at: new Date(Date.now() + (index + 1) * DAY_IN_MS).toISOString(),
+    scheduled_at: daysFromNowAtFour(index + 1),
   }));
   const { error } = await client.from("consultations").insert(bookings);
   if (error) throw error;

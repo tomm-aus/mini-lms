@@ -1,26 +1,30 @@
 import type { LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface StatTileProps {
   Icon: LucideIcon;
   label: string;
   value?: number;
+  /** Background colour class. */
+  tint: string;
 }
 
-export function StatTile({ Icon, label, value }: StatTileProps) {
+export function StatTile({ Icon, label, value, tint }: StatTileProps) {
   return (
-    <li className="flex flex-col gap-2 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:gap-4">
-      <span
+    <li
+      className={cn(
+        "relative grid justify-items-center overflow-hidden rounded-2xl px-2 py-5",
+        tint,
+      )}
+    >
+      <Icon
         aria-hidden
-        className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-primary"
-      >
-        <Icon className="size-5" />
+        className="absolute -right-4 -bottom-5 size-24 -rotate-12 text-primary/10"
+      />
+      <span className="relative font-display text-5xl leading-none font-extrabold tabular-nums">
+        {value ?? "–"}
       </span>
-      <div className="flex flex-col-reverse">
-        <span className="text-sm text-muted-foreground">{label}</span>
-        <span className="text-2xl leading-tight font-bold tabular-nums">
-          {value ?? "–"}
-        </span>
-      </div>
+      <span className="relative mt-2 text-sm font-medium">{label}</span>
     </li>
   );
 }
