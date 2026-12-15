@@ -12,10 +12,12 @@ interface ControlProps {
 interface FormFieldProps {
   label: string;
   error?: string;
-  /** Guidance shown below the input at all times. */
+  /** Help text that always shows below the input. */
   hint?: ReactNode;
   className?: string;
-  /** Receives the props that link the input to its label, error and hint. */
+  /**
+   * Gets the props that connect the input to its label, error and help text.
+   */
   children: (control: ControlProps) => ReactNode;
 }
 

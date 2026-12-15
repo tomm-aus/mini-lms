@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Postgres cannot store a null character, or half of an emoji. */
+/** Postgres cannot keep a null character or half of an emoji. */
 function isStorable(text: string): boolean {
   return text.isWellFormed() && !text.includes("\0");
 }

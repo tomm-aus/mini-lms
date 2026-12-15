@@ -2,7 +2,7 @@
 
 import { ErrorMessage } from "@/components/error-message";
 
-/** For errors on a page, so the header stays in place. */
+/** Shows an error in a page. The header stays on the screen. */
 export default function AppError({ retry }: { retry: () => void }) {
   return (
     <div className="grid flex-1 place-content-center">

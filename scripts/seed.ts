@@ -24,7 +24,8 @@ const REASONS = ["Exam preparation", "Essay feedback", "Subject selection"];
 
 const url = readSupabaseStatus("API_URL");
 
-// Demo accounts have a published password, so they must never reach production.
+// Everyone knows the password of the demo accounts. Do not use this script in
+// production.
 if (!LOCAL_HOSTS.includes(new URL(url).hostname)) {
   throw new Error(`Refusing to seed a non-local database: ${url}`);
 }
@@ -67,7 +68,9 @@ function daysFromNowAtFour(days: number): string {
   return date.toISOString();
 }
 
-/** Books as the student, so seed data passes the same rules as real data. */
+/**
+ * Books as the student. Thus the demo data obeys the same rules as real data.
+ */
 async function seedStudent(student: Person) {
   const { client } = await signUp(student);
   const bookings = REASONS.map((reason, index) => ({

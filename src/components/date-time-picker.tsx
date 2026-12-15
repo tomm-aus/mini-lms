@@ -12,11 +12,11 @@ import { FieldError } from "./field-error";
 import { TimeSelect } from "./time-select";
 
 interface DateTimePickerProps {
-  /** Local time as YYYY-MM-DDTHH:mm. Either half can be missing. */
+  /** Local time as YYYY-MM-DDTHH:mm. The date or the time can be missing. */
   value: string;
   onChange: (value: string) => void;
   error?: string;
-  /** Lets the form move focus here when there is an error. */
+  /** Lets the form move the focus here if there is an error. */
   ref?: Ref<HTMLSelectElement>;
 }
 
@@ -31,7 +31,8 @@ export function DateTimePicker({
   const [date = "", time = ""] = value.split("T");
   const selected = toCalendarDate(date);
   const isDateInvalid = Boolean(error) && date === "";
-  // With a date chosen, any remaining problem is fixed by changing the time.
+  // If the user chose a date, the user must change the time to correct the
+  // error.
   const isTimeInvalid = Boolean(error) && (date !== "" || time === "");
 
   return (

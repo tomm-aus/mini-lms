@@ -3,8 +3,8 @@ import { defineConfig } from "vitest/config";
 
 const alias = {
   "@": fileURLToPath(new URL("./src", import.meta.url)),
-  // This package throws outside a Next.js server, which would stop server code
-  // being tested. It ships this empty file for tools like ours.
+  // This package throws an error outside a Next.js server. Thus tests cannot
+  // import server code. The package has this empty file for test tools.
   "server-only": fileURLToPath(
     new URL("./node_modules/server-only/empty.js", import.meta.url),
   ),

@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 /**
- * Remembers the cursor of each page visited. A cursor only points forward, so
- * going back means reusing the one before it.
+ * Keeps the cursor of each page that the user opened. A cursor goes only
+ * forward. To go back, use the previous cursor again.
  */
 export function useCursorPages() {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);

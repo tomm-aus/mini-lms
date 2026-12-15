@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { NextResponse, type NextRequest } from "next/server";
-import { ApiError, type ApiErrorBody } from "./api-error";
+import type { NextRequest } from "next/server";
+import { ApiError, problemResponse } from "./api-error";
 
 type Handler<Context> = (
   request: NextRequest,
@@ -9,10 +9,15 @@ type Handler<Context> = (
 ) => Promise<Response>;
 
 const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+const INTERNAL_ERROR = new ApiError(
+  500,
+  "internal_error",
+  "Something went wrong.",
+);
 
 /**
- * Wraps every route handler with the same origin check, error format, request
- * id and cache rules, so handlers only contain their own logic.
+ * Gives each route handler the same origin check, error format, request ID and
+ * cache rules. Thus each handler contains only its own logic.
  */
 export function apiRoute<Context>(handler: Handler<Context>): Handler<Context> {
   return async (request, context) => {
@@ -38,7 +43,7 @@ async function runHandler<Context>(
   }
 }
 
-/** Blocks CSRF: browsers always send Origin on requests that change data. */
+/** Stops CSRF. Browsers always send Origin with requests that change data. */
 function assertSameOrigin(request: NextRequest): void {
   if (SAFE_METHODS.includes(request.method)) return;
 
@@ -54,22 +59,16 @@ function toErrorResponse(
   request: NextRequest,
   requestId: string,
 ): Response {
-  if (error instanceof ApiError) {
-    const { status, code, message, fieldErrors } = error;
-    return errorJson(status, { error: { code, message, fieldErrors } });
-  }
+  if (error instanceof ApiError) return problemResponse(error, requestId);
 
   logUnexpectedError(error, request, requestId);
-  return errorJson(500, {
-    error: { code: "internal_error", message: "Something went wrong." },
-  });
+  return problemResponse(INTERNAL_ERROR, requestId);
 }
 
-function errorJson(status: number, body: ApiErrorBody): Response {
-  return NextResponse.json(body, { status });
-}
-
-/** Leaves out request bodies and error details, which can hold personal data. */
+/**
+ * Does not log request bodies or error details, because they can contain
+ * personal data.
+ */
 function logUnexpectedError(
   error: unknown,
   request: NextRequest,

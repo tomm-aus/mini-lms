@@ -6,7 +6,7 @@ import { apiFetch } from "@/lib/api/client";
 export function useLogout() {
   const router = useRouter();
   return useMutation({
-    mutationFn: () => apiFetch<void>("/api/auth/logout", { method: "POST" }),
+    mutationFn: () => apiFetch<void>("/auth/logout", { method: "POST" }),
     onSuccess: () => {
       router.replace("/login");
       router.refresh();

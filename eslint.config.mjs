@@ -21,7 +21,7 @@ export default defineConfig([
   },
   {
     files: ["src/**/*.tsx"],
-    // shadcn/ui generates several related components per file.
+    // shadcn/ui puts some related components in one file.
     ignores: ["src/components/ui/**"],
     rules: { "react/no-multi-comp": "error" },
   },

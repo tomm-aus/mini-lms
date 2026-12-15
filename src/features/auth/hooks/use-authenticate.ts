@@ -1,8 +1,8 @@
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
 
-/** Logs in or signs up, then opens the user's home page. */
-export function useAuthenticate(path: "/api/auth/login" | "/api/auth/signup") {
+/** Logs in or signs up. Then opens the home page of the user. */
+export function useAuthenticate(path: "/auth/login" | "/auth/signup") {
   const router = useRouter();
   return async (body: object) => {
     await apiFetch(path, { method: "POST", body });

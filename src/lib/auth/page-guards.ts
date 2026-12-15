@@ -7,7 +7,7 @@ import {
 } from "./permissions";
 import { getCurrentSession, type Session } from "./session";
 
-/** For pages: sends logged-out visitors to the login page. */
+/** For pages. Sends visitors who are not logged in to the login page. */
 export async function requirePageUser(): Promise<Session> {
   const session = await getCurrentSession();
   if (!session) redirect("/login");
@@ -15,8 +15,9 @@ export async function requirePageUser(): Promise<Session> {
 }
 
 /**
- * For pages: shows a 404 without the permission, so the page does not reveal
- * that it exists. Next.js only has an experimental way to return a 403.
+ * For pages. Shows a 404 if the user does not have the permission. Thus the
+ * page does not show that it exists. Next.js has only an experimental way to
+ * send a 403.
  */
 export async function requirePagePermission(
   permission: Permission,

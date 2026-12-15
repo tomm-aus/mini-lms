@@ -2,12 +2,15 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 interface GatewayOptions {
   authUrl: string;
-  /** Can bypass RLS, so it must never be logged or returned. */
+  /** This key can bypass RLS. Do not log it or send it in a response. */
   secretKey: string;
   gatewaySecret: string;
 }
 
-/** Nothing else is forwarded, so the key cannot reach admin calls or tables. */
+/**
+ * The function sends only these calls. Thus the key cannot get to admin calls
+ * or tables.
+ */
 const ALLOWED_CALLS = [
   { path: "/signup", search: "" },
   { path: "/token", search: "?grant_type=password" },
@@ -16,9 +19,9 @@ const ALLOWED_CALLS = [
 const FORWARDED_RESPONSE_HEADERS = ["content-type", "x-supabase-api-version"];
 
 /**
- * Passes signup, login and refresh to Supabase Auth with the user's own IP, so
- * each user gets their own rate limit. Supabase only accepts that IP with the
- * secret key, which is kept here and out of the Next.js app.
+ * Sends signup, login and refresh to Supabase Auth with the IP of the user.
+ * Thus each user has a different rate limit. Supabase accepts that IP only with
+ * the secret key. The key stays here, not in the Next.js app.
  */
 export function createGateway(options: GatewayOptions) {
   return async (request: Request): Promise<Response> => {
@@ -74,7 +77,10 @@ function pickHeaders(source: Headers): Headers {
   return headers;
 }
 
-/** Takes the same time whatever is sent, so the secret cannot be guessed. */
+/**
+ * Takes the same time for all values. Thus the time does not help an attacker
+ * to find the secret.
+ */
 function matches(value: string, expected: string): boolean {
   const hash = (text: string) => createHash("sha256").update(text).digest();
   return expected !== "" && timingSafeEqual(hash(value), hash(expected));

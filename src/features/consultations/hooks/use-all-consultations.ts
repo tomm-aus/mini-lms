@@ -8,7 +8,7 @@ interface AllConsultationsOptions {
   cursor: string | null;
 }
 
-/** Loads one page of every student's consultations, for admins. */
+/** Gets one page of the consultations of all students, for admins. */
 export function useAllConsultations({
   search,
   cursor,
@@ -20,9 +20,9 @@ export function useAllConsultations({
         ...(search && { search }),
         ...(cursor && { cursor }),
       });
-      return apiFetch<ConsultationPage>(`/api/admin/consultations?${params}`);
+      return apiFetch<ConsultationPage>(`/admin/consultations?${params}`);
     },
-    // Keeps the current rows on screen while the next ones load.
+    // Keeps the current rows on the screen until the next rows arrive.
     placeholderData: keepPreviousData,
   });
 }

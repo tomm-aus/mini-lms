@@ -11,10 +11,13 @@ import { useState, type ReactNode } from "react";
 import { ApiClientError } from "@/lib/api/client";
 
 const MAX_RETRIES = 2;
-/** Stops a reload every time someone returns to the tab. Changes still show at once. */
+/**
+ * Stops a reload each time the user goes back to the tab. Changes still show
+ * immediately.
+ */
 const STALE_TIME_IN_MS = 30_000;
 
-/** Lives in the logged-in layout, so cached data is dropped on logout. */
+/** This is in the logged-in layout. Thus logout removes the cached data. */
 export function QueryProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
 
@@ -40,10 +43,10 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 }
 
 function isSessionExpired(error: Error): boolean {
-  return error instanceof ApiClientError && error.code === "unauthenticated";
+  return error instanceof ApiClientError && error.status === 401;
 }
 
-/** Retrying a 4xx would only get the same answer again. */
+/** Do not try a 4xx again. The answer does not change. */
 function shouldRetry(failureCount: number, error: Error): boolean {
   const isClientError = error instanceof ApiClientError && error.status < 500;
   return !isClientError && failureCount < MAX_RETRIES;

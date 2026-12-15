@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 
 interface PageControlsProps {
   pageNumber: number;
-  /** Leave out when there is no page in that direction. */
+  /** Do not give this if there is no page in that direction. */
   onPrevious?: () => void;
   onNext?: () => void;
 }

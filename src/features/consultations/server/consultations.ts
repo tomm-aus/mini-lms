@@ -11,6 +11,7 @@ import type {
   ConsultationStatus,
   ConsultationView,
 } from "../types";
+import { editConflict, toEtag } from "./etag";
 import { decodeCursor, encodeCursor, type Cursor } from "./cursor";
 import { mapConsultationError } from "./map-consultation-error";
 
@@ -22,7 +23,7 @@ type ConsultationRow = Omit<
 >;
 
 const COLUMNS =
-  "id, first_name, last_name, reason, scheduled_at, status, completed_at, cancelled_at, created_at";
+  "id, first_name, last_name, reason, scheduled_at, status, completed_at, cancelled_at, created_at, version";
 
 const VIEWS: Record<
   ConsultationView,
@@ -35,17 +36,21 @@ const VIEWS: Record<
 interface ListOptions {
   limit: number;
   cursor?: string;
-  /** Leave out for every status, latest first. */
+  /** Do not give this to get all statuses, latest first. */
   view?: ConsultationView;
-  /** Matches part of a name or reason, ignoring case. */
+  /**
+   * Finds this text in a name or reason. Upper case and lower case are the
+   * same.
+   */
   search?: string;
-  /** Leave out to list every consultation the user is allowed to see. */
+  /** Do not give this to list all consultations that the user can see. */
   studentId?: string;
 }
 
 /**
- * Cursor pagination: continues from the last row seen, so deep pages are as
- * fast as the first. Offset pagination slows down the further you go.
+ * Cursor pagination starts after the last row of the previous page. Thus each
+ * page is as fast as the first page. With offset pagination, each page is
+ * slower than the page before it.
  */
 export async function listConsultations(
   supabase: DatabaseClient,
@@ -59,7 +64,7 @@ export async function listConsultations(
     .select(COLUMNS)
     .order("scheduled_at", { ascending })
     .order("id", { ascending })
-    // One extra row tells us whether there is another page.
+    // One more row tells if there is another page.
     .limit(limit + 1);
 
   if (studentId) query = query.eq("student_id", studentId);
@@ -68,8 +73,8 @@ export async function listConsultations(
   if (cursor) {
     const position = decodeCursor(cursor);
     query = query
-      // Lets Postgres jump to this point in the index. With only the filter
-      // below, it would read every earlier row first.
+      // Lets Postgres go directly to this row in the index. Without this,
+      // Postgres reads all the rows before it.
       .filter("scheduled_at", ascending ? "gte" : "lte", position.scheduledAt)
       .or(rowsAfter(position, ascending));
   }
@@ -84,8 +89,8 @@ export async function listConsultations(
 }
 
 /**
- * Counts the user's own consultations in the database, so the totals are right
- * whatever has been loaded.
+ * Counts the consultations of the user in the database. Thus the totals are
+ * correct for all rows, also rows that the page did not get.
  */
 export async function getConsultationStats(
   supabase: DatabaseClient,
@@ -100,7 +105,7 @@ export async function createConsultation(
   supabase: DatabaseClient,
   input: CreateConsultation,
 ): Promise<Consultation> {
-  // student_id is not sent: the database fills it in from the user's token.
+  // Do not send student_id. The database gets it from the token of the user.
   const { data, error } = await supabase
     .from("consultations")
     .insert({
@@ -116,42 +121,93 @@ export async function createConsultation(
   return toConsultation(data);
 }
 
-export async function updateConsultation(
+interface ConsultationKey {
+  id: string;
+  /**
+   * Finds only a consultation of this student. This is also true for a user
+   * with read_all.
+   */
+  studentId: string;
+}
+
+/**
+ * Throws 404 if the consultation does not exist or is not the consultation of
+ * the student.
+ */
+export async function getConsultation(
   supabase: DatabaseClient,
-  id: string,
-  input: UpdateConsultation,
+  { id, studentId }: ConsultationKey,
 ): Promise<Consultation> {
   if (!z.uuid().safeParse(id).success) throw notFound();
 
   const { data, error } = await supabase
     .from("consultations")
-    .update(toUpdate(input))
-    .eq("id", id)
     .select(COLUMNS)
+    .eq("id", id)
+    .eq("student_id", studentId)
     .maybeSingle();
-  if (error) throw mapConsultationError(error);
-  // RLS hides other students' rows, so theirs look the same as missing ones.
+  if (error) throw error;
   if (!data) throw notFound();
 
   return toConsultation(data);
 }
 
-/** Matches rows sorted after the cursor, using id to separate equal times. */
+interface UpdateOptions extends ConsultationKey {
+  /**
+   * The version that the change starts from. It comes from the If-Match header.
+   */
+  version: number;
+  changes: UpdateConsultation;
+}
+
+/**
+ * Changes a consultation only if its version did not change. Throws 412 if a
+ * different change occurred first. Throws 404 if the consultation is not found.
+ */
+export async function updateConsultation(
+  supabase: DatabaseClient,
+  { id, studentId, version, changes }: UpdateOptions,
+): Promise<Consultation> {
+  if (!z.uuid().safeParse(id).success) throw notFound();
+
+  const { data, error } = await supabase
+    .from("consultations")
+    .update(toUpdate(changes))
+    .eq("id", id)
+    .eq("student_id", studentId)
+    .eq("version", version)
+    .select(COLUMNS)
+    .maybeSingle();
+  if (error) throw mapConsultationError(error);
+  if (data) return toConsultation(data);
+
+  // No row changed. Find if the version was old or if the row is missing.
+  await getConsultation(supabase, { id, studentId });
+  throw editConflict();
+}
+
+/**
+ * Finds the rows after the cursor. If two rows have the same time, the id puts
+ * them in order.
+ */
 function rowsAfter({ scheduledAt, id }: Cursor, ascending: boolean): string {
   const after = ascending ? "gt" : "lt";
   return `scheduled_at.${after}."${scheduledAt}",and(scheduled_at.eq."${scheduledAt}",id.${after}.${id})`;
 }
 
 /**
- * Makes wildcards in the user's text match literally. "*" cannot be escaped,
- * because Supabase treats it as "%", so it matches any one character instead.
+ * Makes wildcards in the text of the user match only themselves. Supabase
+ * changes "*" to "%", and "*" has no escape. Thus "*" matches one character of
+ * any type.
  */
 function toLikePattern(search: string): string {
   const literal = search.replace(/[\\%_]/g, "\\$&").replaceAll("*", "_");
   return `%${literal}%`;
 }
 
-/** Only one is ever set. Undefined fields are left out of the request. */
+/**
+ * Only one field has a value. The request does not include undefined fields.
+ */
 function toUpdate({
   scheduledAt,
   status,
@@ -174,5 +230,6 @@ function toConsultation(row: ConsultationRow): Consultation {
     completedAt: row.completed_at,
     cancelledAt: row.cancelled_at,
     createdAt: row.created_at,
+    etag: toEtag(row.version),
   };
 }

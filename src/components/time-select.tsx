@@ -13,7 +13,7 @@ interface TimeSelectProps extends Omit<
 }
 
 export function TimeSelect({ value, onChange, ...props }: TimeSelectProps) {
-  // Keeps an existing time that is not one of the usual slots.
+  // Keeps a time that is not one of the usual half hours.
   const isCustomTime = value !== "" && !TIME_SLOTS.includes(value);
   const slots = isCustomTime ? [value, ...TIME_SLOTS] : TIME_SLOTS;
 

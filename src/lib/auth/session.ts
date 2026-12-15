@@ -5,7 +5,7 @@ import { isAuthUnavailable } from "@/lib/supabase/auth-availability";
 import { createClient, type DatabaseClient } from "@/lib/supabase/server";
 import type { CurrentUser } from "./permissions";
 
-/** Raised by my_permissions, such as after logging out. */
+/** my_permissions raises this code, for example after logout. */
 const SESSION_ENDED = "LMS03";
 
 export interface Session {
@@ -14,8 +14,9 @@ export interface Session {
 }
 
 /**
- * getClaims verifies the token's signature. getSession does not, so it must
- * never be used on the server. Cached so a layout and page share one lookup.
+ * getClaims checks the signature of the token. getSession does not check it. Do
+ * not use getSession on the server. The cache lets a layout and a page use one
+ * lookup.
  */
 export const getCurrentSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
@@ -37,7 +38,8 @@ export const getCurrentSession = cache(async (): Promise<Session | null> => {
   return { supabase, user };
 });
 
-// Users control their own metadata, so it may be missing or the wrong type.
+// Users can change their metadata. Thus it can be missing or have the wrong
+// type.
 const displayName = z.string().max(100).catch("");
 const nameMetadataSchema = z
   .object({ first_name: displayName, last_name: displayName })

@@ -1,9 +1,9 @@
 import type { CookieOptionsWithName } from "@supabase/ssr";
 
 /**
- * Shared by every client that writes session cookies.
- * httpOnly keeps tokens away from page JavaScript. This is only possible
- * because the browser never talks to Supabase directly.
+ * All clients that write session cookies use these options. httpOnly keeps
+ * tokens away from page JavaScript. This is possible only because the browser
+ * does not connect to Supabase.
  */
 export const sessionCookieOptions: CookieOptionsWithName = {
   httpOnly: true,

@@ -7,7 +7,7 @@ export function useCreateConsultation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateConsultation) =>
-      apiFetch("/api/consultations", { method: "POST", body }),
+      apiFetch("/consultations", { method: "POST", body }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: [CONSULTATIONS_KEY] }),
   });

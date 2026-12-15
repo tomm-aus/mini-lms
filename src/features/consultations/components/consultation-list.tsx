@@ -11,7 +11,7 @@ interface ConsultationListProps {
   view: ConsultationView;
   label: string;
   emptyMessage: string;
-  /** Shown below the list. */
+  /** Shows below the list. */
   children: ReactNode;
 }
 
@@ -29,8 +29,8 @@ export function ConsultationList({
   if (!data) return retryMessage || <ListSkeleton />;
 
   const next = view === "todo" && data.find((item) => !isOverdue(item));
-  // The button just pressed disappears with its card. Without this, keyboard
-  // and screen reader users would be sent back to the top of the page.
+  // The button that the user pushed goes away with its card. Without this, the
+  // focus goes back to the top of the page.
   const restoreFocus = () => sectionRef.current?.focus();
 
   return (

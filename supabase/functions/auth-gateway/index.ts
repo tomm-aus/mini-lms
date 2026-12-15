@@ -1,6 +1,6 @@
 import { createGateway } from "./handler.ts";
 
-// Supabase provides its own URL and keys. AUTH_GATEWAY_SECRET is ours.
+// Supabase gives its URL and keys. We set AUTH_GATEWAY_SECRET.
 const { default: secretKey } = JSON.parse(
   Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}",
 );

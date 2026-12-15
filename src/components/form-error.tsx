@@ -4,7 +4,10 @@ interface FormErrorProps {
   message?: string;
 }
 
-/** For problems with the whole form. Field problems use FieldError. */
+/**
+ * Shows a problem with the whole form. FieldError shows a problem with one
+ * field.
+ */
 export function FormError({ message }: FormErrorProps) {
   if (!message) return null;
 

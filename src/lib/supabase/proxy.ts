@@ -10,11 +10,11 @@ export type SessionStatus = "active" | "none" | "unknown";
 
 interface SessionCheck {
   response: NextResponse;
-  /** "unknown" means Supabase Auth could not answer. */
+  /** "unknown" means that Supabase Auth did not answer. */
   status: SessionStatus;
 }
 
-/** Refreshes an expiring session, and reports whether there is one. */
+/** Refreshes a session before it expires. Tells if there is a session. */
 export async function refreshSession(
   request: NextRequest,
 ): Promise<SessionCheck> {
@@ -33,8 +33,8 @@ export async function refreshSession(
   );
 
   const { data, error } = await supabase.auth.getClaims();
-  // Supabase deletes the cookies after any failed refresh. Keeping them here
-  // means a busy moment does not log people out.
+  // Supabase deletes the cookies after each refresh that fails. This code keeps
+  // them. Thus a short outage does not log users out.
   if (isAuthUnavailable(error)) {
     return { response: NextResponse.next({ request }), status: "unknown" };
   }
@@ -44,8 +44,8 @@ export async function refreshSession(
 }
 
 /**
- * New cookies go onto both the request, for the page or handler about to run,
- * and the response, for the browser.
+ * Puts the new cookies on the request and on the response. The request is for
+ * the page or handler that runs next. The response is for the browser.
  */
 function applyCookies(
   request: NextRequest,
@@ -58,7 +58,7 @@ function applyCookies(
   cookies.forEach(({ name, value, options }) =>
     response.cookies.set(name, value, options),
   );
-  // Stops a CDN caching one user's session cookie for another user.
+  // Stops a CDN from giving the session cookie of one user to a different user.
   changes
     .flatMap(([, cacheHeaders]) => Object.entries(cacheHeaders))
     .forEach(([name, value]) => response.headers.set(name, value));

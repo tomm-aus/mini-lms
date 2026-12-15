@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requirePageUser } from "@/lib/auth/page-guards";
 import { hasPermission, Permission } from "@/lib/auth/permissions";
 
-/** Sends each user to the first area their permissions allow. */
+/** Sends each user to the first area that their permissions allow. */
 export default async function HomePage() {
   const { user } = await requirePageUser();
   if (hasPermission(user, Permission.ManageOwnConsultations)) {

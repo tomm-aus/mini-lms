@@ -1,6 +1,6 @@
 import { textSchema } from "./text-schema";
 
-/** Shared by signup and bookings, so both accept the same names. */
+/** Signup and bookings use this schema. Thus both accept the same names. */
 export function nameSchema(label: string) {
   return textSchema
     .min(1, `Enter a ${label}`)

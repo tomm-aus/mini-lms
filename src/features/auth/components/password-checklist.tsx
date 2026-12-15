@@ -6,7 +6,10 @@ interface PasswordChecklistProps {
   password: string;
 }
 
-/** Ticks off each password rule while the user types. */
+/**
+ * Shows each password rule that the password obeys. It changes as the user
+ * types.
+ */
 export function PasswordChecklist({ password }: PasswordChecklistProps) {
   return (
     <ul className="grid gap-1 text-sm">

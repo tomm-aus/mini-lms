@@ -1,8 +1,12 @@
 import { z } from "zod";
 import { nameSchema } from "@/lib/name-schema";
 import { textSchema } from "@/lib/text-schema";
+import { consultationStatusSchema } from "./types";
 
-/** Limits match the CHECK constraints on the consultations table. */
+/**
+ * These limits are the same as the CHECK constraints on the consultations
+ * table.
+ */
 export const consultationDetailsSchema = z.object({
   firstName: nameSchema("first name"),
   lastName: nameSchema("last name"),
@@ -11,10 +15,11 @@ export const consultationDetailsSchema = z.object({
     .max(1000, "Use 1000 characters or fewer"),
 });
 
-// Matches the CHECK constraint. Later dates break formatting and cursors.
+// This is the same as the CHECK constraint. Later dates cause errors in formats
+// and cursors.
 const LATEST_DATE = Date.UTC(2100, 0, 1);
 
-// Requires Z or an offset. Without one, the moment would be ambiguous.
+// Requires Z or an offset. Without it, the time is not clear.
 export const scheduledAtSchema = z.iso
   .datetime({ offset: true, error: "Enter a valid date and time" })
   .refine((value) => Date.parse(value) > Date.now(), {
@@ -29,11 +34,11 @@ export const createConsultationSchema = consultationDetailsSchema.extend({
   scheduledAt: scheduledAtSchema,
 });
 
-/** One change per request: either reschedule, or change status. */
+/** One change in each request: a new time or a new status. */
 export const updateConsultationSchema = z
   .strictObject({
     scheduledAt: scheduledAtSchema.optional(),
-    status: z.enum(["scheduled", "completed", "cancelled"]).optional(),
+    status: consultationStatusSchema.optional(),
   })
   .refine((changes) => Object.keys(changes).length === 1, {
     error: "Send either scheduledAt or status",

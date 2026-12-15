@@ -6,7 +6,9 @@ interface AdminNavProps {
   links: NavItem[];
 }
 
-/** Set apart by colour and a label, so admin tools never look like student ones. */
+/**
+ * A colour and a label make the admin links different from the student links.
+ */
 export function AdminNav({ links }: AdminNavProps) {
   if (links.length === 0) return null;
 

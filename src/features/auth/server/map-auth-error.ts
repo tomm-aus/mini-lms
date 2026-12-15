@@ -4,8 +4,8 @@ import { ApiError } from "@/lib/api/api-error";
 import { isAuthUnavailable } from "@/lib/supabase/auth-availability";
 
 const AUTH_ERRORS: Record<string, ApiError | undefined> = {
-  // Same response for a wrong password and an unknown email, so login cannot
-  // be used to discover who has an account.
+  // A wrong password and an unknown email get the same response. Thus login
+  // does not show who has an account.
   invalid_credentials: new ApiError(
     401,
     "invalid_credentials",
@@ -34,7 +34,9 @@ const UNAVAILABLE = new ApiError(
   "We’re very busy right now. Try again in a moment.",
 );
 
-/** Unknown errors are returned as they are, and become a logged 500. */
+/**
+ * Returns an unknown error without a change. The API logs it and sends a 500.
+ */
 export function mapAuthError(error: AuthError): Error {
   const known = AUTH_ERRORS[error.code ?? ""];
   if (known) return known;

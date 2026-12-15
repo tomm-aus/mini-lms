@@ -15,7 +15,7 @@ interface MoreActionsMenuProps {
   onMoved: () => void;
 }
 
-/** Keeps cancelling available without making it look like a main action. */
+/** Keeps cancel available, but not as a main action. */
 export function MoreActionsMenu({
   consultation,
   onMoved,

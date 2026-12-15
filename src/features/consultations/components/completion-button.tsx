@@ -34,23 +34,22 @@ export function CompletionButton({
   const isCompleted = consultation.status === "completed";
   const action = isCompleted ? ACTIONS.reopen : ACTIONS.complete;
 
-  const save = async (status: "scheduled" | "completed") => {
+  const save = async (etag: string, status: "scheduled" | "completed") => {
     try {
-      await mutateAsync({ status });
-      return true;
+      return await mutateAsync({ etag, changes: { status } });
     } catch (error) {
       toast.error((error as Error).message);
-      return false;
+      return null;
     }
   };
 
   const changeStatus = async () => {
-    const isSaved = await save(action.status);
-    if (!isSaved) return;
+    const saved = await save(consultation.etag, action.status);
+    if (!saved) return;
     onMoved();
-    toast.success(action.message, {
-      action: { label: "Undo", onClick: () => save(action.undoStatus) },
-    });
+    // Undo starts from the new version. Thus it uses the new ETag.
+    const undo = () => save(saved.etag, action.undoStatus);
+    toast.success(action.message, { action: { label: "Undo", onClick: undo } });
   };
 
   return (

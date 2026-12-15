@@ -1,4 +1,4 @@
-/** The values must match the rows in the permissions table. */
+/** The values must be the same as the rows in the permissions table. */
 export const Permission = {
   ManageOwnConsultations: "consultations.manage_own",
   ReadAllConsultations: "consultations.read_all",

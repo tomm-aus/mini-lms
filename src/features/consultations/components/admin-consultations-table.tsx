@@ -21,8 +21,9 @@ export function AdminConsultationsTable({
   ref,
 }: AdminConsultationsTableProps) {
   return (
-    // Focusable so keyboard users can scroll it sideways on small screens. The
-    // table's own wrapper must not scroll too, because it cannot be focused.
+    // Keyboard users can focus this and scroll it sideways on small screens.
+    // The wrapper of the table must not scroll, because it cannot get the
+    // focus.
     <section
       ref={ref}
       tabIndex={0}

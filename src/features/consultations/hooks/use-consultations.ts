@@ -4,14 +4,14 @@ import type { ConsultationPage, ConsultationView } from "../types";
 
 export const CONSULTATIONS_KEY = "consultations";
 
-/** Loads the student's own consultations, adding a page at a time. */
+/** Gets the consultations of the student, one page at a time. */
 export function useConsultations(view: ConsultationView) {
   return useInfiniteQuery({
     queryKey: [CONSULTATIONS_KEY, view],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam: cursor }) => {
       const params = new URLSearchParams({ view, ...(cursor && { cursor }) });
-      return apiFetch<ConsultationPage>(`/api/consultations?${params}`);
+      return apiFetch<ConsultationPage>(`/consultations?${params}`);
     },
     getNextPageParam: ({ nextCursor }) => nextCursor,
     select: ({ pages }) => pages.flatMap(({ data }) => data),

@@ -1,7 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { parseEnv } from "node:util";
 
-/** Reads local Supabase settings live, so the secret key never sits in a file. */
+/**
+ * Reads the settings from the local Supabase. Thus no file contains the secret
+ * key.
+ */
 export function readSupabaseStatus(key: string): string {
   const output = execFileSync("npx", ["supabase", "status", "-o", "env"], {
     encoding: "utf8",

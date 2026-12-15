@@ -7,20 +7,41 @@ const respondWith = (response: Response) =>
 describe("apiFetch", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("throws the API's error", async () => {
-    const error = { code: "unauthenticated", message: "Log in to continue." };
-    respondWith(Response.json({ error }, { status: 401 }));
-    await expect(apiFetch("/api/x")).rejects.toMatchObject({
-      status: 401,
-      ...error,
+  it("reads a problem and its field errors", async () => {
+    const problem = {
+      type: "https://example.com/problems#validation_failed",
+      title: "Check the highlighted fields and try again.",
+      status: 400,
+      errors: [
+        { pointer: "#/reason", detail: "Enter a reason" },
+        { parameter: "limit", detail: "Too big" },
+      ],
+    };
+    respondWith(Response.json(problem, { status: 400 }));
+    await expect(apiFetch("/x")).rejects.toMatchObject({
+      status: 400,
+      message: problem.title,
+      fieldErrors: { reason: ["Enter a reason"], limit: ["Too big"] },
     });
   });
 
   it("copes with an error that is not JSON", async () => {
     respondWith(new Response("<html>", { status: 502 }));
-    await expect(apiFetch("/api/x")).rejects.toMatchObject({
+    await expect(apiFetch("/x")).rejects.toMatchObject({
       status: 502,
-      code: "unknown_error",
+      type: "about:blank",
     });
+  });
+
+  it("sends requests to the current API version", async () => {
+    const send = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", send);
+    await apiFetch("/x", { method: "PATCH", body: {}, ifMatch: '"3"' });
+    const [url, { headers }] = send.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe("/api/v1/x");
+    expect(new Headers(headers).get("if-match")).toBe('"3"');
   });
 });

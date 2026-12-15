@@ -42,7 +42,7 @@ export function StudentDashboard({
               History
             </TabsTrigger>
           </TabsList>
-          {/* On phones the banner's button is already right above the tabs. */}
+          {/* On phones, the button of the banner is immediately above the tabs. */}
           <div className="max-sm:hidden">
             <BookingDialog student={student} label="Book consultation" />
           </div>

@@ -20,11 +20,13 @@ interface CancelDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onMoved: () => void;
-  /** The menu item that opens this is gone by the time it closes. */
+  /**
+   * The menu item that opens this dialog is not there when the dialog closes.
+   */
   returnFocusRef: RefObject<HTMLButtonElement | null>;
 }
 
-/** Asks first, because cancelling cannot be undone. */
+/** Asks the user first, because the user cannot undo a cancellation. */
 export function CancelDialog({
   consultation,
   isOpen,
@@ -38,11 +40,14 @@ export function CancelDialog({
 
   const cancel = async () => {
     try {
-      await mutateAsync({ status: "cancelled" });
+      await mutateAsync({
+        etag: consultation.etag,
+        changes: { status: "cancelled" },
+      });
       toast.success("Booking cancelled");
       onMoved();
     } catch {
-      // Shown in the dialog, from the mutation's error state.
+      // The dialog shows the error from the mutation.
     }
   };
 

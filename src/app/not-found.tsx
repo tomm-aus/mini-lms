@@ -5,9 +5,10 @@ import { NotFoundMessage } from "@/components/not-found-message";
 
 export const metadata: Metadata = { title: "Page not found | Mini LMS" };
 
-/** For addresses that match no page, so there is no header around it. */
+/** Shows when no page has the address. This page has no header. */
 export default async function NotFound() {
-  // Rendered per request, because the script policy needs a fresh nonce.
+  // Next.js makes this page for each request, because the script policy needs a
+  // new nonce.
   await connection();
 
   return (

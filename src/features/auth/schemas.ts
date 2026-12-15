@@ -16,8 +16,8 @@ export const signupSchema = z.object({
   password: z
     .string()
     .min(1, { error: "Create a password", abort: true })
-    // Supabase hashes with bcrypt, which only supports 72 bytes. Accents and
-    // emoji use more than one byte each.
+    // Supabase uses bcrypt, which uses only the first 72 bytes. Accents and
+    // emoji use more than one byte.
     .refine((password) => new TextEncoder().encode(password).length <= 72, {
       error: "Use a shorter password (up to 72 characters)",
     })

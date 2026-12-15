@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { ApiError } from "@/lib/api/api-error";
 
-// Validated strictly because these values go into a database filter string.
+// Validate these values carefully, because they go into a database filter.
 const cursorSchema = z.object({
-  // Kept as a string: a JavaScript Date would drop Postgres's microseconds.
+  // Keep this as a string. A JavaScript Date does not keep the microseconds
+  // from Postgres.
   scheduledAt: z.iso.datetime({ offset: true }),
   id: z.uuid(),
 });

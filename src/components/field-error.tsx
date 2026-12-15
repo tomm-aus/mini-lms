@@ -1,7 +1,7 @@
 import { CircleAlertIcon } from "lucide-react";
 
 interface FieldErrorProps {
-  /** Links the message to its input through aria-describedby. */
+  /** Connects the message to its input with aria-describedby. */
   id: string;
   message?: string;
 }

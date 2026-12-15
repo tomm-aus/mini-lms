@@ -13,7 +13,7 @@ export const POST = apiRoute(async (request) => {
     supabase.auth.signUp({
       email: input.email,
       password: input.password,
-      // Users can edit this metadata, so it only ever holds display details.
+      // Users can change this metadata. Thus it contains only names to show.
       options: {
         data: { first_name: input.firstName, last_name: input.lastName },
       },

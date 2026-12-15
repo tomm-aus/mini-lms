@@ -1,12 +1,15 @@
 import "server-only";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { ApiError } from "./api-error";
+import { ApiError, type InputLocation } from "./api-error";
 
-/** Validates untrusted input, or throws a 400 listing each invalid field. */
+/**
+ * Validates input from the client. Throws a 400 that gives each invalid field.
+ */
 export function parseInput<Schema extends z.ZodType>(
   schema: Schema,
   input: unknown,
+  location: InputLocation = "body",
 ): z.output<Schema> {
   const result = schema.safeParse(input);
   if (result.success) return result.data;
@@ -16,6 +19,7 @@ export function parseInput<Schema extends z.ZodType>(
     "validation_failed",
     "Check the highlighted fields and try again.",
     z.flattenError(result.error).fieldErrors,
+    location,
   );
 }
 
@@ -30,12 +34,33 @@ export function parseQuery<Schema extends z.ZodType>(
   request: NextRequest,
   schema: Schema,
 ): z.output<Schema> {
-  return parseInput(schema, Object.fromEntries(request.nextUrl.searchParams));
+  const query = Object.fromEntries(request.nextUrl.searchParams);
+  return parseInput(schema, query, "query");
 }
 
+/**
+ * The largest valid request is approximately 5 KB. Next.js cuts bodies at 10 MB
+ * without an error. Thus this file sets the limit.
+ */
+const MAX_BODY_BYTES = 16 * 1024;
+
+const TOO_LARGE = new ApiError(
+  413,
+  "content_too_large",
+  "The request body is too large.",
+);
+
 async function readJson(request: Request): Promise<unknown> {
+  // If the header gives the size, stop before the body arrives. If not, check
+  // the size after it arrives.
+  const declaredSize = Number(request.headers.get("content-length") ?? 0);
+  if (declaredSize > MAX_BODY_BYTES) throw TOO_LARGE;
+
+  const body = await request.text();
+  if (Buffer.byteLength(body) > MAX_BODY_BYTES) throw TOO_LARGE;
+
   try {
-    return await request.json();
+    return JSON.parse(body);
   } catch {
     throw new ApiError(400, "invalid_json", "Request body must be valid JSON.");
   }

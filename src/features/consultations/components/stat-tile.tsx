@@ -5,7 +5,7 @@ interface StatTileProps {
   Icon: LucideIcon;
   label: string;
   value?: number;
-  /** Background colour class. */
+  /** The class for the background colour. */
   tint: string;
 }
 

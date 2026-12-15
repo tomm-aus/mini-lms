@@ -8,8 +8,8 @@ const RATE_LIMITED_PATHS = ["/signup", "/token"];
 
 /**
  * Sends signup, login and refresh through the auth-gateway function, with the
- * user's IP. Everything else goes straight to Supabase. Without a secret, so
- * does everything, which also serves as an off switch.
+ * IP of the user. All other requests go directly to Supabase. Without a secret,
+ * all requests go directly to Supabase. Thus the secret is also an off switch.
  */
 export function createAuthFetch(requestHeaders: Headers): typeof fetch {
   const secret = env.AUTH_GATEWAY_SECRET;
@@ -29,16 +29,16 @@ export function createAuthFetch(requestHeaders: Headers): typeof fetch {
 
     const gatewayUrl = url.replace(AUTH_URL, GATEWAY_URL);
     const response = await fetch(gatewayUrl, { ...init, headers });
-    // A wrong secret is our mistake. Throwing makes it count as an outage, so
-    // it does not log users out.
+    // A wrong secret is an error in our configuration. The error makes it an
+    // outage. Thus users stay logged in.
     if (response.status === 403) throw new Error("Auth gateway refused us");
     return response;
   };
 }
 
 /**
- * The last address is the one added by our own load balancer. Earlier ones
- * come from the caller, who could fake them to avoid the limit.
+ * Our load balancer adds the last address. The caller can add false addresses
+ * before it to avoid the limit.
  */
 function readUserIp(headers: Headers): string | undefined {
   const last = headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();

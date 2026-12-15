@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
-/** Follows a value once it stops changing, to avoid a request per keystroke. */
+/**
+ * Gives the value after it stops changing. Thus there is no request for each
+ * key that the user pushes.
+ */
 export function useDebouncedValue<T>(value: T, delayInMs = 300): T {
   const [debounced, setDebounced] = useState(value);
 

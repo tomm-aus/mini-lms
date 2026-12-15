@@ -17,7 +17,8 @@ export const GET = apiRoute(async (request) => {
     Permission.ManageOwnConsultations,
   );
   const options = parseQuery(request, listConsultationsSchema);
-  // Filter explicitly: RLS lets a user who can read all see everyone's rows.
+  // Filter by student. RLS lets a user with read_all see the rows of all
+  // students.
   const page = await listConsultations(supabase, {
     ...options,
     studentId: user.id,

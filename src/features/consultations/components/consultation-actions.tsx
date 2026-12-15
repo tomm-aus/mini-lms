@@ -5,7 +5,7 @@ import { RescheduleDialog } from "./reschedule-dialog";
 
 interface ConsultationActionsProps {
   consultation: Consultation;
-  /** Called after the consultation moves to the other tab. */
+  /** Runs after the consultation moves to the other tab. */
   onMoved: () => void;
 }
 

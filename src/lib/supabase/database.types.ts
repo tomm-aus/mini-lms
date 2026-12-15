@@ -23,6 +23,7 @@ export type Database = {
           status: Database["public"]["Enums"]["consultation_status"];
           student_id: string;
           updated_at: string;
+          version: number;
         };
         ComputedFields: never;
         Insert: {
@@ -38,6 +39,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["consultation_status"];
           student_id?: string;
           updated_at?: string;
+          version?: number;
         };
         Update: {
           cancelled_at?: string | null;
@@ -52,6 +54,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["consultation_status"];
           student_id?: string;
           updated_at?: string;
+          version?: number;
         };
         Relationships: [];
       };

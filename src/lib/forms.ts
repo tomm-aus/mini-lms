@@ -1,7 +1,10 @@
 import type { FieldPath, FieldValues, UseFormSetError } from "react-hook-form";
 import { ApiClientError } from "@/lib/api/client";
 
-/** Shows server errors next to their fields, or above the button if general. */
+/**
+ * Shows server errors next to their fields. Shows a general error above the
+ * button.
+ */
 export function showApiError<Values extends FieldValues>(
   error: unknown,
   setError: UseFormSetError<Values>,

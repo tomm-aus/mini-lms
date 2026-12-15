@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 
-/** Not committed. Supabase loads it into the functions when it starts. */
+/**
+ * Git does not keep this file. Supabase loads it into the functions when
+ * Supabase starts.
+ */
 export const GATEWAY_ENV_FILE = "supabase/functions/.env";
 
 export function readGatewaySecret(): string {

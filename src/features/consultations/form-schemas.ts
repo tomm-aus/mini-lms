@@ -9,8 +9,8 @@ function describeMissing(date?: string, time?: string): string {
 }
 
 /**
- * The date picker gives a local time with no timezone. This converts
- * it to UTC, then applies the same rules as the API.
+ * The date picker gives a local time with no time zone. This schema changes it
+ * to UTC. Then it applies the same rules as the API.
  */
 const localScheduledAt = z
   .string()

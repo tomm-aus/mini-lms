@@ -4,8 +4,8 @@ export interface NavItem {
   href: string;
   label: string;
   /**
-   * Who sees the link. This only hides it: the page and the API check the
-   * permission themselves.
+   * Tells who sees the link. This only hides the link. The page and the API
+   * also check the permission.
    */
   permission: Permission;
 }

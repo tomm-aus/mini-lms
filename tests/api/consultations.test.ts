@@ -4,8 +4,8 @@ import type { Consultation } from "@/features/consultations/types";
 import { Browser, signUp, signUpAdmin } from "../support/browser";
 import { daysFromNow, grantRole } from "../support/database";
 
-const PATH = "/api/consultations";
-const ADMIN_PATH = "/api/admin/consultations";
+const PATH = "/api/v1/consultations";
+const ADMIN_PATH = "/api/v1/admin/consultations";
 type Account = Awaited<ReturnType<typeof signUp>>;
 
 const details = (scheduledAt: string) => ({
@@ -18,6 +18,12 @@ const details = (scheduledAt: string) => ({
 async function book({ browser }: Account, scheduledAt: string) {
   const { json } = await browser.post(PATH, details(scheduledAt));
   return json.data as Consultation;
+}
+
+/** Gets the latest ETag, then sends the change. The app does the same. */
+async function change({ browser }: Account, id: string, changes: object) {
+  const { response } = await browser.request(`${PATH}/${id}`);
+  return browser.patch(`${PATH}/${id}`, changes, response.headers.get("etag"));
 }
 
 async function listIds({ browser }: Account, path = PATH) {
@@ -52,16 +58,12 @@ describe("consultations API", () => {
     expect(created.response.status).toBe(201);
     expect(created.json.data.status).toBe("scheduled");
 
-    const path = `${PATH}/${created.json.data.id}`;
+    const { id } = created.json.data;
     const newTime = daysFromNow(2);
-    const completed = await student.browser.patch(path, {
-      status: "completed",
-    });
-    const reopened = await student.browser.patch(path, { status: "scheduled" });
-    const moved = await student.browser.patch(path, { scheduledAt: newTime });
-    const cancelled = await student.browser.patch(path, {
-      status: "cancelled",
-    });
+    const completed = await change(student, id, { status: "completed" });
+    const reopened = await change(student, id, { status: "scheduled" });
+    const moved = await change(student, id, { scheduledAt: newTime });
+    const cancelled = await change(student, id, { status: "cancelled" });
 
     expect(completed.json.data.completedAt).not.toBeNull();
     expect(reopened.json.data.completedAt).toBeNull();
@@ -69,12 +71,49 @@ describe("consultations API", () => {
     expect(cancelled.json.data.cancelledAt).not.toBeNull();
   });
 
+  it("refuses a change that starts from an old version", async () => {
+    const { id, etag } = await book(student, daysFromNow(6));
+    const path = `${PATH}/${id}`;
+    const first = await student.browser.patch(
+      path,
+      { status: "completed" },
+      etag,
+    );
+    const second = await student.browser.patch(
+      path,
+      { status: "cancelled" },
+      etag,
+    );
+    const missing = await student.browser.patch(
+      path,
+      { status: "scheduled" },
+      null,
+    );
+
+    expect(first.response.headers.get("etag")).toBe('"2"');
+    expect(second.response.status).toBe(412);
+    expect(missing.response.status).toBe(428);
+    const { json } = await student.browser.request(path);
+    expect(json.data.status).toBe("completed");
+  });
+
+  it("lets only one of two simultaneous changes through", async () => {
+    const { id, etag } = await book(student, daysFromNow(6));
+    const path = `${PATH}/${id}`;
+    const results = await Promise.all([
+      student.browser.patch(path, { status: "completed" }, etag),
+      student.browser.patch(path, { status: "cancelled" }, etag),
+    ]);
+    const statuses = results.map(({ response }) => response.status).sort();
+    expect(statuses).toEqual([200, 412]);
+  });
+
   it("treats another student's booking as missing", async () => {
     const { id } = await book(student, daysFromNow(3));
-    const change = { status: "cancelled" };
+    const update = { status: "cancelled" };
     const attempts = await Promise.all(
       [id, randomUUID(), "not-a-uuid"].map((target) =>
-        otherStudent.browser.patch(`${PATH}/${target}`, change),
+        otherStudent.browser.patch(`${PATH}/${target}`, update, '"1"'),
       ),
     );
     expect(attempts.map(({ response }) => response.status)).toEqual([
@@ -85,16 +124,18 @@ describe("consultations API", () => {
   it("rejects past dates and changes to cancelled bookings", async () => {
     const past = await student.browser.post(PATH, details(daysFromNow(-1)));
     expect(past.response.status).toBe(400);
-    expect(past.json.error.fieldErrors.scheduledAt).toHaveLength(1);
+    expect(past.json.errors[0].pointer).toBe("#/scheduledAt");
 
     const { id } = await book(student, daysFromNow(4));
-    const movedToPast = await student.browser.patch(`${PATH}/${id}`, {
+    const movedToPast = await change(student, id, {
       scheduledAt: daysFromNow(-1),
     });
-    expect(movedToPast.json.error.fieldErrors.scheduledAt).toHaveLength(1);
+    expect(movedToPast.json.errors).toEqual([
+      { pointer: "#/scheduledAt", detail: "Choose a time in the future" },
+    ]);
 
-    await student.browser.patch(`${PATH}/${id}`, { status: "cancelled" });
-    const reschedule = await student.browser.patch(`${PATH}/${id}`, {
+    await change(student, id, { status: "cancelled" });
+    const reschedule = await change(student, id, {
       scheduledAt: daysFromNow(5),
     });
     expect(reschedule.response.status).toBe(409);
@@ -143,8 +184,8 @@ describe("consultations API", () => {
       bookings.push(await book(account, daysFromNow(day)));
     }
     const [day3, day1, day2, day5, day4] = bookings.map(({ id }) => id);
-    await account.browser.patch(`${PATH}/${day5}`, { status: "completed" });
-    await account.browser.patch(`${PATH}/${day4}`, { status: "cancelled" });
+    await change(account, day5, { status: "completed" });
+    await change(account, day4, { status: "cancelled" });
 
     const firstPage = await account.browser.request(
       `${PATH}?view=todo&limit=2`,

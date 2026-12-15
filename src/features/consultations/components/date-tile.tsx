@@ -6,7 +6,7 @@ interface DateTileProps {
   isHighlighted: boolean;
 }
 
-/** A calendar-page date. Screen readers get the full date instead. */
+/** Shows a date like a calendar page. Screen readers get the full date. */
 export function DateTile({ iso, isHighlighted }: DateTileProps) {
   const timeZone = getBrowserTimeZone();
   const format = (options: Intl.DateTimeFormatOptions) =>

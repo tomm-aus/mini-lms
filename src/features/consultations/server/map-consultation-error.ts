@@ -2,7 +2,7 @@ import "server-only";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { ApiError } from "@/lib/api/api-error";
 
-/** LMS codes are raised by the enforce_consultation_rules trigger. */
+/** The enforce_consultation_rules trigger raises the LMS codes. */
 const CONSULTATION_ERRORS: Record<string, ApiError | undefined> = {
   LMS01: new ApiError(400, "date_in_past", "Choose a time in the future.", {
     scheduledAt: ["Choose a time in the future"],
@@ -20,7 +20,9 @@ const CONSULTATION_ERRORS: Record<string, ApiError | undefined> = {
   ),
 };
 
-/** Unknown errors are returned as they are, and become a logged 500. */
+/**
+ * Returns an unknown error without a change. The API logs it and sends a 500.
+ */
 export function mapConsultationError(error: PostgrestError): Error {
   return CONSULTATION_ERRORS[error.code] ?? error;
 }

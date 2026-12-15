@@ -6,16 +6,17 @@ const TOO_MANY_REQUESTS = 429;
 type AuthResult = { error: { status?: number } | null };
 
 /**
- * True when Supabase Auth is down or over its rate limit. That says nothing
- * about the user, so they must not be treated as logged out.
+ * True if Supabase Auth does not answer or is over its rate limit. This error
+ * is not about the user. Thus do not log the user out.
  */
 export function isAuthUnavailable(error: AuthResult["error"]): boolean {
   return isAuthRetryableFetchError(error) || isRateLimited(error);
 }
 
 /**
- * Supabase accepts only about 30 logins or signups at once from our server,
- * however high the limit is set. Waiting briefly lets a whole class through.
+ * Supabase accepts only approximately 30 logins or signups at the same time
+ * from one IP. A higher limit does not change this. A short wait lets a full
+ * class log in.
  */
 export async function retryWhenRateLimited<Result extends AuthResult>(
   attempt: () => Promise<Result>,
@@ -32,7 +33,10 @@ function isRateLimited(error: AuthResult["error"]): boolean {
   return error?.status === TOO_MANY_REQUESTS;
 }
 
-/** Spreads retries out, so they do not all arrive together again. */
+/**
+ * Makes the wait times different. Thus the next attempts do not all arrive at
+ * the same time.
+ */
 function addJitter(delay: number): number {
   return delay * (0.5 + Math.random());
 }

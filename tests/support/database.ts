@@ -23,14 +23,14 @@ function connect(key: string): Client {
 export const anonymousClient = connect(publishableKey);
 const serviceClient = connect(secretKey);
 
-/** Uses a token directly, as someone who had copied it would. */
+/** Uses a token directly, as an attacker with a copy of the token can. */
 export function clientWithToken(token: string): Client {
   return createClient<Database>(url, publishableKey, {
     accessToken: async () => token,
   });
 }
 
-/** Signs up through the public API, exactly as an attacker could. */
+/** Signs up through the public API, as an attacker can. */
 export async function createStudent(metadata = {}): Promise<TestUser> {
   const client = connect(publishableKey);
   const { data, error } = await client.auth.signUp({
@@ -77,7 +77,7 @@ export function daysFromNow(days: number): string {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 }
 
-/** Books a consultation and returns its id. */
+/** Books a consultation and returns its ID. */
 export async function book(
   user: TestUser,
   scheduledAt?: string,

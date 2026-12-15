@@ -6,7 +6,7 @@ import {
   SigmaIcon,
 } from "lucide-react";
 
-/** Decorative study artwork. The parent must be relative and hide overflow. */
+/** Decorative artwork. The parent must be relative and must hide overflow. */
 export function StudyBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">

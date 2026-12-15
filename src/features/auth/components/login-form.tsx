@@ -12,7 +12,7 @@ import { loginSchema } from "../schemas";
 import { AuthCard } from "./auth-card";
 
 export function LoginForm() {
-  const logIn = useAuthenticate("/api/auth/login");
+  const logIn = useAuthenticate("/auth/login");
   const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
@@ -32,7 +32,7 @@ export function LoginForm() {
         label: "Create an account",
       }}
     >
-      {/* method="post" keeps passwords out of the URL if sent before hydration. */}
+      {/* method="post" keeps passwords out of the URL before React starts. */}
       <form method="post" onSubmit={submit} className="grid gap-4" noValidate>
         <FormField label="Email" error={errors.email?.message}>
           {(props) => (

@@ -32,7 +32,7 @@ export function RescheduleForm({ consultation, onSaved }: RescheduleFormProps) {
 
   const submit = handleSubmit(async (changes) => {
     try {
-      await mutateAsync(changes);
+      await mutateAsync({ etag: consultation.etag, changes });
       toast.success(
         `Moved to ${describeInstant(changes.scheduledAt, timeZone)}`,
       );

@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const securityHeaders = [
-  // Content-Security-Policy is set in src/proxy.ts: it changes every request.
+  // src/proxy.ts sets Content-Security-Policy, because it changes for each
+  // request.
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 ];

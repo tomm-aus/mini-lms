@@ -2,7 +2,7 @@
 
 import { ErrorMessage } from "@/components/error-message";
 
-/** For errors in the layouts, such as when Supabase cannot be reached. */
+/** Shows an error in a layout, for example when Supabase does not answer. */
 export default function RootError({ retry }: { retry: () => void }) {
   return (
     <main className="grid min-h-svh place-content-center p-6">

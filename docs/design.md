@@ -106,20 +106,13 @@ RLS controls rows; column grants control fields. Policies wrap calls as `(select
 
 ## API
 
-| Route                                                                     | Needs        | Success |
-| ------------------------------------------------------------------------- | ------------ | ------- |
-| `POST /api/auth/signup`                                                   |              | 201     |
-| `POST /api/auth/login`                                                    |              | 200     |
-| `POST /api/auth/logout`                                                   |              | 204     |
-| `GET /api/consultations`                                                  | `manage_own` | 200     |
-| `GET /api/consultations/stats`                                            | `manage_own` | 200     |
-| `POST /api/consultations`                                                 | `manage_own` | 201     |
-| `PATCH /api/consultations/:id` (exactly one of `scheduledAt` or `status`) | `manage_own` | 200     |
-| `GET /api/admin/consultations`                                            | `read_all`   | 200     |
+[api.md](api.md) gives the rules of the API. [openapi.json](openapi.json) gives each route, field and response. The Zod schemas that validate requests make the OpenAPI document, so the document and the code cannot disagree. A test checks this.
 
-- Both lists accept `limit` (up to 100) and `cursor`. The student list also accepts `view` (`todo` or `done`), and the admin list accepts `search`.
-- Error shape: `{ error: { code, message, fieldErrors? } }`
-- 400 invalid, 401 not logged in, 403 missing permission or bad origin, 404 missing _or someone else's_, 409 state conflict or duplicate, 500 generic with details logged server-side only, 503 when Supabase Auth cannot answer.
+- **Versions:** all routes start with `/api/v1`. The app and the API deploy together, so one version is enough now. A change that can stop a client from working gets `/api/v2`.
+- **Errors:** RFC 9457 problem details, with the `application/problem+json` media type. `type` identifies the error and links to its section in api.md. `instance` contains the request ID. `errors` gives each invalid field, with a JSON Pointer.
+- **Changes at the same time:** each consultation has a version, which a trigger increases at each change. The API sends it as an ETag. `PATCH` must send `If-Match`. If the version changed, the API sends 412, and the app gets the latest data. Without `If-Match`, the API sends 428. Two simultaneous changes from the same version: one succeeds and one gets 412.
+- **Request size:** 16 KB at most, else 413. Next.js cuts larger bodies at 10 MB without an error, so the API checks the size itself.
+- **Unknown routes:** a problem response with 404, not an HTML page.
 - "My consultations" always filters by `student_id`, because RLS lets `read_all` users see every row.
 - All reads and writes go through the API: no Server Actions, and no data fetching in Server Components. Pages use TanStack Query for caching, loading and error states. Layouts only check the session and permissions, for redirects.
   Trade-off: data arrives one request after the page loads, in exchange for a single consistent path to it.

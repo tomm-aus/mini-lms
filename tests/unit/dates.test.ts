@@ -9,7 +9,8 @@ import {
 const MELBOURNE = "Australia/Melbourne";
 const BRISBANE = "Australia/Brisbane";
 
-// Melbourne's daylight saving ends on 4 April 2027. Brisbane has none.
+// Daylight saving in Melbourne ends on 4 April 2027. Brisbane does not have
+// daylight saving.
 const CASES = [
   [MELBOURNE, "2027-04-03T09:00", "2027-04-02T22:00:00.000Z"],
   [MELBOURNE, "2027-04-05T09:00", "2027-04-04T23:00:00.000Z"],

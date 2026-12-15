@@ -13,7 +13,7 @@ import { AuthCard } from "./auth-card";
 import { PasswordChecklist } from "./password-checklist";
 
 export function SignupForm() {
-  const signUp = useAuthenticate("/api/auth/signup");
+  const signUp = useAuthenticate("/auth/signup");
   const { control, register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(signupSchema),
     defaultValues: { firstName: "", lastName: "", email: "", password: "" },
@@ -34,7 +34,7 @@ export function SignupForm() {
         label: "Log in",
       }}
     >
-      {/* method="post" keeps passwords out of the URL if sent before hydration. */}
+      {/* method="post" keeps passwords out of the URL before React starts. */}
       <form method="post" onSubmit={submit} className="grid gap-4" noValidate>
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <FormField label="First name" error={errors.firstName?.message}>

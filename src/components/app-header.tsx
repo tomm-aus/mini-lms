@@ -20,7 +20,7 @@ export function AppHeader({ user, children }: AppHeaderProps) {
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
         <Logo />
         <MainNav links={allowed(MAIN_LINKS)} />
-        {/* On phones the wrapper drops out, so the links can wrap to new rows. */}
+        {/* On phones, the links can go onto new rows. */}
         <div className="ml-auto flex items-center gap-4 max-sm:contents">
           <AdminNav links={allowed(ADMIN_LINKS)} />
           <div className="max-sm:ml-auto">{children}</div>

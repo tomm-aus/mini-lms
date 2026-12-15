@@ -19,7 +19,10 @@ interface ConsultationCardProps {
   onMoved: () => void;
 }
 
-/** Reads in order of importance: when, what, the details, then actions. */
+/**
+ * Shows the most important data first: when, what, the details, then the
+ * actions.
+ */
 export function ConsultationCard({
   consultation,
   isNext,
@@ -27,7 +30,7 @@ export function ConsultationCard({
 }: ConsultationCardProps) {
   const { firstName, lastName, reason, scheduledAt, status } = consultation;
   const timeZone = getBrowserTimeZone();
-  // "Scheduled" is obvious under Upcoming, so only show a status that adds something.
+  // Under Upcoming, all items are scheduled. Thus show only a different status.
   const showStatus = status !== "scheduled" || isOverdue(consultation);
 
   return (

@@ -8,7 +8,7 @@ import { AdminConsultationsTable } from "./admin-consultations-table";
 
 interface AdminConsultationsResultsProps {
   search: string;
-  /** True until the latest typing has been applied. */
+  /** True until the search uses the latest text that the user typed. */
   isSearchPending: boolean;
   pages: ReturnType<typeof useCursorPages>;
 }
@@ -28,7 +28,7 @@ export function AdminConsultationsResults({
   if (!data) return retryMessage || <ListSkeleton />;
   const isFirstPage = pages.pageNumber === 1;
   const isEmpty = data.data.length === 0;
-  // An empty page left over from the last search says nothing about this one.
+  // An empty page from the previous search gives no data about this search.
   if (isEmpty && isPlaceholderData) return <ListSkeleton />;
   if (isEmpty && isFirstPage) {
     return (
@@ -41,12 +41,12 @@ export function AdminConsultationsResults({
   }
 
   const { nextCursor } = data;
-  // The rows on screen may belong to an earlier page or search. Their cursor
-  // would continue from the wrong place.
+  // The rows on the screen can be from a previous page or search. Their cursor
+  // can start from the wrong row.
   const isOutdated = isPlaceholderData || isSearchPending;
   const canGoNext = nextCursor !== null && !isOutdated;
 
-  // Starts the new page from its first row, for keyboard users too.
+  // Shows the new page from its first row. This also helps keyboard users.
   const showTableTop = () => {
     tableRef.current?.scrollIntoView({ block: "start" });
     tableRef.current?.focus({ preventScroll: true });

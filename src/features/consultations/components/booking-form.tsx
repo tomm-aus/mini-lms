@@ -18,7 +18,7 @@ export interface StudentName {
 }
 
 interface BookingFormProps {
-  /** Fills in the name, which can be changed for this booking. */
+  /** Fills in the name. The user can change it for this booking. */
   student: StudentName;
   onBooked: () => void;
 }

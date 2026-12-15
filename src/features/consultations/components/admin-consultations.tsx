@@ -13,7 +13,7 @@ export function AdminConsultations() {
 
   const changeSearch = (value: string) => {
     setSearchInput(value);
-    // A cursor belongs to one set of results, so a new search starts again.
+    // A cursor is for one search. A new search starts from the first page.
     pages.reset();
   };
 

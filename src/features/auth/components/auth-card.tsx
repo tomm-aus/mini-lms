@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface AuthCardProps {
   title: string;
-  /** Leads to the other form. */
+  /** A link to the other form. */
   alternative: { prompt: string; href: string; label: string };
   children: ReactNode;
 }

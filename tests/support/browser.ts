@@ -10,16 +10,24 @@ interface RequestOptions {
   body?: unknown;
   rawBody?: string;
   origin?: string | null;
+  ifMatch?: string | null;
 }
 
-/** A minimal browser: keeps cookies and sends the Origin header. */
+/** A small browser. It keeps cookies and sends the Origin header. */
 export class Browser {
   private cookies = new Map<string, string>();
 
   async request(path: string, options: RequestOptions = {}) {
-    const { method = "GET", body, rawBody, origin = baseUrl } = options;
+    const {
+      method = "GET",
+      body,
+      rawBody,
+      origin = baseUrl,
+      ifMatch,
+    } = options;
     const headers = new Headers({ "Content-Type": "application/json" });
     if (origin) headers.set("Origin", origin);
+    if (ifMatch) headers.set("If-Match", ifMatch);
     headers.set("Cookie", this.cookieHeader());
 
     const response = await fetch(`${baseUrl}${path}`, {
@@ -39,11 +47,11 @@ export class Browser {
     return this.request(path, { method: "POST", body });
   }
 
-  patch(path: string, body: unknown) {
-    return this.request(path, { method: "PATCH", body });
+  patch(path: string, body: unknown, ifMatch: string | null) {
+    return this.request(path, { method: "PATCH", body, ifMatch });
   }
 
-  /** A second browser with the same cookies, as if they had been copied. */
+  /** A second browser with the same cookies, as if an attacker copied them. */
   copy(): Browser {
     const browser = new Browser();
     browser.cookies = new Map(this.cookies);
@@ -76,7 +84,7 @@ export class Browser {
 export async function signUp() {
   const browser = new Browser();
   const email = `${randomUUID()}@example.com`;
-  const { response, json } = await browser.post("/api/auth/signup", {
+  const { response, json } = await browser.post("/api/v1/auth/signup", {
     ...NAME,
     email,
     password: PASSWORD,

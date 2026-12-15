@@ -71,6 +71,8 @@ The browser only calls the Next.js API. The API calls Supabase as the logged-in 
 | `supabase/migrations` | Database schema, RLS policies and triggers             |
 | `supabase/functions`  | The login function                                     |
 | `tests`               | Unit, database and API tests                           |
+| `docs/api.md`         | API rules and every error type                         |
+| `docs/openapi.json`   | OpenAPI 3.1 description of every route                 |
 | `docs/design.md`      | Full design notes                                      |
 
 ### Database
@@ -145,6 +147,13 @@ A trigger stops bookings in the past and invalid status changes. For example, a 
 ### Dates are stored in UTC
 
 Times are stored as `timestamptz` and shown in the viewer's timezone. The API rejects dates without a timezone. Tests cover the end of daylight saving in Melbourne, and Brisbane, which doesn't have it.
+
+### The API follows published standards
+
+- Routes start with `/api/v1`, so a later breaking change can use `/api/v2`.
+- Errors use RFC 9457 problem details. Each error type has a link to its description.
+- A change to a booking must send the version it started from, in the `If-Match` header. If someone changed the booking first, the API refuses with 412, so one change cannot silently overwrite another.
+- An OpenAPI 3.1 document describes every route. It is made from the same Zod schemas that check requests, and a test fails if it is out of date. Run `npm run docs:api` to update it.
 
 ### Lists load a page at a time
 

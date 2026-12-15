@@ -10,8 +10,8 @@ import type { Database } from "./database.types";
 export type DatabaseClient = SupabaseClient<Database>;
 
 /**
- * Acts as the logged-in user, so RLS applies to every query.
- * Create one per request: sharing it would mix up users' sessions.
+ * Acts as the logged-in user. Thus RLS applies to each query. Make one client
+ * for each request. One shared client can mix the sessions of users.
  */
 export async function createClient(): Promise<DatabaseClient> {
   const cookieStore = await cookies();
@@ -30,8 +30,8 @@ export async function createClient(): Promise<DatabaseClient> {
               cookieStore.set(name, value, options),
             );
           } catch {
-            // Server Components cannot set cookies. The proxy has already
-            // refreshed the session by then, so nothing is lost.
+            // Server Components cannot set cookies. The proxy refreshed the
+            // session before this. Thus no data is lost.
           }
         },
       },
