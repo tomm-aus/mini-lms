@@ -56,11 +56,14 @@ Admins can view and search every student's bookings. They can't change them.
 ## How it works
 
 ```
-Browser  ->  Next.js API routes  ->  Supabase
-                               (login, signup and refresh go through a small function)
+Browser  ->  Next.js API routes  -[data, as the user]->      Supabase REST API -> Postgres (RLS)
+                                 -[signup, login, refresh]-> auth-gateway function -> Supabase Auth
+                                 -[logout]->                 Supabase Auth
 ```
 
-The browser only calls the Next.js API. The API calls Supabase as the logged-in user, so Postgres row level security (RLS) applies to every query. All data goes through API routes. There are no Server Actions.
+The browser only ever calls the Next.js API. The API then calls Supabase as the logged-in user, so Postgres row level security (RLS) applies to every query without exception. All data goes through API routes. There are no Server Actions used.
+
+Signup, Login and Refresh requests are routed through an auth-gateway function which forwards the user's IP address to Supabase for rate limiting.
 
 | Folder                | Contents                                               |
 | --------------------- | ------------------------------------------------------ |
@@ -121,7 +124,7 @@ erDiagram
 
 ### The browser doesn't call Supabase directly
 
-Login tokens are kept in `httpOnly` cookies, so JavaScript on the page can't read them. This matters most for admins, who can see details about students who may be under 18. It also gives the app one place for validation and errors.
+Login tokens are kept in `httpOnly` cookies, so JavaScript on the page can't read them. This matters most for admins, who can see details about students, some of who may be under 18. It also gives the app one place for validation and errors.
 
 The cost is an extra network hop, more code, and extra work to give each user their own login limit (see [Limits](#limits)). Calling Supabase from the browser is also a reasonable choice, and simpler.
 
@@ -162,7 +165,7 @@ Lists use cursor pagination: each page continues from the last row of the one be
 ### Other security measures
 
 - API routes that change data reject requests from other sites.
-- Logging out ends access at once. Each request checks that the session still exists, so a copied token stops working too.
+- Logging out ends access immediately. Each request checks that the session still exists, so a copied token stops working too.
 - A content security policy blocks injected scripts.
 - Login gives the same error for a wrong password and an unknown email. Signup does reveal that an email is registered. Fixing that needs email confirmation.
 - Input is checked in the form, again in the API, and again by database constraints.
