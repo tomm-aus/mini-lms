@@ -7,7 +7,7 @@ import { consultationStatusSchema } from "./types";
  * These limits are the same as the CHECK constraints on the consultations
  * table.
  */
-export const consultationDetailsSchema = z.object({
+export const consultationDetailsSchema = z.strictObject({
   firstName: nameSchema("first name"),
   lastName: nameSchema("last name"),
   reason: textSchema

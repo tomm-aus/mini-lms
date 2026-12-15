@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/api/api-error";
 /** The enforce_consultation_rules trigger raises the LMS codes. */
 const CONSULTATION_ERRORS: Record<string, ApiError | undefined> = {
   LMS01: new ApiError(400, "date_in_past", "Choose a time in the future.", {
-    scheduledAt: ["Choose a time in the future"],
+    fieldErrors: { scheduledAt: ["Choose a time in the future"] },
   }),
   LMS02: new ApiError(
     409,

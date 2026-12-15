@@ -102,6 +102,7 @@ erDiagram
     timestamptz cancelled_at
     timestamptz created_at
     timestamptz updated_at
+    integer version "the ETag, +1 at each change"
     text search_text "generated, for admin search"
   }
   user_roles {

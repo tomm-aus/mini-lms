@@ -97,6 +97,36 @@ describe("consultations API", () => {
     expect(json.data.status).toBe("completed");
   });
 
+  it("explains a body error that belongs to no field", async () => {
+    const { id, etag } = await book(student, daysFromNow(9));
+    const { response, json } = await student.browser.patch(
+      `${PATH}/${id}`,
+      {},
+      etag,
+    );
+    expect(response.status).toBe(400);
+    expect(json.detail).toBe("Send either scheduledAt or status");
+  });
+
+  it("rejects unknown fields in a booking", async () => {
+    const { response, json } = await student.browser.post(PATH, {
+      ...details(daysFromNow(9)),
+      studentId: "someone-else",
+    });
+    expect(response.status).toBe(400);
+    expect(json.detail).toContain("studentId");
+  });
+
+  it("accepts If-Match: * for any version", async () => {
+    const { id } = await book(student, daysFromNow(10));
+    const { response } = await student.browser.patch(
+      `${PATH}/${id}`,
+      { status: "completed" },
+      "*",
+    );
+    expect(response.status).toBe(200);
+  });
+
   it("lets only one of two simultaneous changes through", async () => {
     const { id, etag } = await book(student, daysFromNow(6));
     const path = `${PATH}/${id}`;

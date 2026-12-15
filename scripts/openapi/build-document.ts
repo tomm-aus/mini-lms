@@ -132,6 +132,27 @@ const PROBLEM_SCHEMA: Schema = {
   },
 };
 
+/**
+ * Each route can send 500. The proxy can send 503 for each route if Supabase
+ * Auth does not answer.
+ */
+function addSharedResponses<Paths extends Record<string, object>>(
+  paths: Paths,
+): Paths {
+  const shared = {
+    500: problem("An error that the server did not expect."),
+    503: PROBLEMS[503],
+  };
+  Object.values(paths).forEach((pathItem) =>
+    Object.values(pathItem)
+      .filter((operation) => "responses" in operation)
+      .forEach((operation: { responses: object }) => {
+        operation.responses = { ...operation.responses, ...shared };
+      }),
+  );
+  return paths;
+}
+
 /** Makes the OpenAPI 3.1 document for the API from the Zod schemas. */
 export function buildOpenApiDocument() {
   return {
@@ -150,7 +171,7 @@ export function buildOpenApiDocument() {
       { name: "Consultations", description: "A student's own consultations." },
       { name: "Admin", description: "All consultations. Read only." },
     ],
-    paths: {
+    paths: addSharedResponses({
       "/auth/signup": {
         post: {
           tags: ["Auth"],
@@ -161,6 +182,7 @@ export function buildOpenApiDocument() {
           responses: {
             201: {
               description: "The account exists. The session cookie is set.",
+              content: json(dataOf("UserId")),
             },
             400: PROBLEMS[400],
             409: problem("An account with this email exists."),
@@ -178,7 +200,10 @@ export function buildOpenApiDocument() {
           ...needs(),
           requestBody: { required: true, content: json(ref("LoginRequest")) },
           responses: {
-            200: { description: "The session cookie is set." },
+            200: {
+              description: "The session cookie is set.",
+              content: json(dataOf("UserId")),
+            },
             400: PROBLEMS[400],
             401: problem("The email or password is incorrect."),
             413: PROBLEMS[413],
@@ -326,7 +351,7 @@ export function buildOpenApiDocument() {
           },
         },
       },
-    },
+    }),
     components: {
       securitySchemes: {
         sessionCookie: {
@@ -339,6 +364,11 @@ export function buildOpenApiDocument() {
       },
       schemas: {
         Problem: PROBLEM_SCHEMA,
+        UserId: {
+          type: "object",
+          required: ["id"],
+          properties: { id: { type: "string", format: "uuid" } },
+        },
         Consultation: toJsonSchema(consultationSchema, "output"),
         ConsultationPage: toJsonSchema(consultationPageSchema, "output"),
         ConsultationStats: toJsonSchema(consultationStatsSchema, "output"),

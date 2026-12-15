@@ -71,17 +71,18 @@ New roles are added by migration and assigned by SQL. An in-app role editor woul
 
 **`consultations`**
 
-| Column                         | Rules                                                          |
-| ------------------------------ | -------------------------------------------------------------- |
-| `id`                           | uuid PK, generated                                             |
-| `student_id`                   | uuid → `auth.users` (restrict), not null, default `auth.uid()` |
-| `first_name`, `last_name`      | text, not blank, max 100                                       |
-| `reason`                       | text, not blank, max 1000                                      |
-| `scheduled_at`                 | timestamptz, not null, before 2100                             |
-| `status`                       | `scheduled` (default), `completed`, `cancelled`                |
-| `completed_at`, `cancelled_at` | timestamptz, set by trigger                                    |
-| `created_at`, `updated_at`     | timestamptz                                                    |
-| `search_text`                  | generated from the names and reason, for admin search          |
+| Column                         | Rules                                                           |
+| ------------------------------ | --------------------------------------------------------------- |
+| `id`                           | uuid PK, generated                                              |
+| `student_id`                   | uuid → `auth.users` (restrict), not null, default `auth.uid()`  |
+| `first_name`, `last_name`      | text, not blank, max 100                                        |
+| `reason`                       | text, not blank, max 1000                                       |
+| `scheduled_at`                 | timestamptz, not null, before 2100                              |
+| `status`                       | `scheduled` (default), `completed`, `cancelled`                 |
+| `completed_at`, `cancelled_at` | timestamptz, set by trigger                                     |
+| `created_at`, `updated_at`     | timestamptz                                                     |
+| `version`                      | integer, starts at 1, a trigger adds 1 at each change. The ETag |
+| `search_text`                  | generated from the names and reason, for admin search           |
 
 **Indexes:** `(student_id, scheduled_at, id)`; `(scheduled_at, id)`; unique `(student_id, scheduled_at)` where not cancelled, to stop duplicate submissions.
 
@@ -235,7 +236,7 @@ Browser -> Next.js --(user's IP + shared secret)--> auth-gateway --(secret key)-
 
 1. Turn on IP forwarding in the Supabase dashboard, deploy the function, and set the shared secret in both places. The local Supabase settings do not include this switch, so locally the IP is sent but not used.
 2. Check that the hosting load balancer adds the user's IP to the end of `X-Forwarded-For`.
-3. Raise the per-IP limits enough for a large school, and turn on Supabase's CAPTCHA for login and signup to make the extra password guesses harder to use. Supabase checks the CAPTCHA itself, so calling it directly does not avoid it.
+3. Raise the per-IP limits enough for a large school, and add a CAPTCHA to login and signup to make the extra password guesses harder to use. Supabase's own CAPTCHA check is not enough here. Supabase does not check the CAPTCHA for requests with the secret key, and the gateway uses that key. Thus the gateway must check the CAPTCHA token with the CAPTCHA provider before it sends the request. A direct call to Supabase, without the gateway, still has to pass Supabase's own check.
 4. Monitor the function, because login depends on it.
 5. Load test login at the expected peak.
 

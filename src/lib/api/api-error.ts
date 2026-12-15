@@ -29,10 +29,18 @@ export interface ProblemDetails {
   errors?: InvalidParam[];
 }
 
+interface ApiErrorOptions {
+  /** A message about this error only, for example a rule for the full body. */
+  detail?: string;
+  fieldErrors?: FieldErrors;
+  location?: InputLocation;
+}
+
 /** An error that the API expects. You can show its message to the user. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly detail?: string;
   readonly fieldErrors?: FieldErrors;
   readonly location: InputLocation;
 
@@ -40,13 +48,13 @@ export class ApiError extends Error {
     status: number,
     code: string,
     title: string,
-    fieldErrors?: FieldErrors,
-    location: InputLocation = "body",
+    { detail, fieldErrors, location = "body" }: ApiErrorOptions = {},
   ) {
     super(title);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.detail = detail;
     this.fieldErrors = fieldErrors;
     this.location = location;
   }
@@ -56,6 +64,7 @@ export class ApiError extends Error {
       type: `${PROBLEM_TYPE_BASE}${this.code}`,
       title: this.message,
       status: this.status,
+      detail: this.detail,
       instance: requestId && `urn:uuid:${requestId}`,
       errors: this.fieldErrors && toInvalidParams(this),
     };

@@ -41,13 +41,16 @@ async function route(request: NextRequest): Promise<NextResponse> {
 
 /** Answers here, because the refresh in a route can delete the session. */
 function unavailable(): NextResponse {
+  const requestId = randomUUID();
   const response = problemResponse(
     new ApiError(
       503,
       "auth_unavailable",
       "We’re very busy right now. Try again in a moment.",
     ),
+    requestId,
   );
+  response.headers.set("X-Request-Id", requestId);
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("Retry-After", "5");
   return response;

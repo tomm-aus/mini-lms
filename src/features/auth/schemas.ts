@@ -4,12 +4,12 @@ import { PASSWORD_RULES } from "./password-rules";
 
 const email = z.email("Enter a valid email address").max(254);
 
-export const loginSchema = z.object({
+export const loginSchema = z.strictObject({
   email,
   password: z.string().min(1, "Enter your password"),
 });
 
-export const signupSchema = z.object({
+export const signupSchema = z.strictObject({
   firstName: nameSchema("first name"),
   lastName: nameSchema("last name"),
   email,

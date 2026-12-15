@@ -154,9 +154,10 @@ export async function getConsultation(
 
 interface UpdateOptions extends ConsultationKey {
   /**
-   * The version that the change starts from. It comes from the If-Match header.
+   * The version that the change starts from. It comes from the If-Match
+   * header. Null changes each version.
    */
-  version: number;
+  version: number | null;
   changes: UpdateConsultation;
 }
 
@@ -170,14 +171,14 @@ export async function updateConsultation(
 ): Promise<Consultation> {
   if (!z.uuid().safeParse(id).success) throw notFound();
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("consultations")
     .update(toUpdate(changes))
     .eq("id", id)
-    .eq("student_id", studentId)
-    .eq("version", version)
-    .select(COLUMNS)
-    .maybeSingle();
+    .eq("student_id", studentId);
+  if (version !== null) query = query.eq("version", version);
+
+  const { data, error } = await query.select(COLUMNS).maybeSingle();
   if (error) throw mapConsultationError(error);
   if (data) return toConsultation(data);
 

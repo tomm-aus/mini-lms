@@ -14,12 +14,13 @@ export function parseInput<Schema extends z.ZodType>(
   const result = schema.safeParse(input);
   if (result.success) return result.data;
 
+  // formErrors are about the full input, for example an unknown field.
+  const { formErrors, fieldErrors } = z.flattenError(result.error);
   throw new ApiError(
     400,
     "validation_failed",
     "Check the highlighted fields and try again.",
-    z.flattenError(result.error).fieldErrors,
-    location,
+    { detail: formErrors.join(" ") || undefined, fieldErrors, location },
   );
 }
 

@@ -29,7 +29,7 @@ Each route needs one permission:
 | Permission                 | Routes                                         |
 | -------------------------- | ---------------------------------------------- |
 | None                       | `auth/signup`, `auth/login`                    |
-| A session                  | `auth/logout`                                  |
+| None                       | `auth/logout`                                  |
 | `consultations.manage_own` | `consultations`, `consultations/{id}`, `stats` |
 | `consultations.read_all`   | `admin/consultations`                          |
 
@@ -39,7 +39,7 @@ The database also does these checks with row level security (RLS). If a route ha
 
 - Send JSON with `Content-Type: application/json`.
 - The body must be 16 KB or less.
-- A field that the schema does not know causes a 400 response.
+- A body field that the schema does not know causes a 400 response. The `detail` field of the problem names it.
 - Dates use ISO 8601 with a time zone, for example `2027-03-01T09:30:00+11:00`. The API sends dates in UTC.
 - Field names use camelCase.
 
@@ -51,7 +51,7 @@ A response with one item puts it in `data`:
 { "data": { "id": "…", "status": "scheduled", "etag": "\"1\"" } }
 ```
 
-Responses with private data have `Cache-Control: private, no-store`. Each response has an `X-Request-Id` header. Give this ID when you report a problem.
+Responses with private data have `Cache-Control: private, no-store`. Each API response has an `X-Request-Id` header. Give this ID when you report a problem.
 
 ## Pages
 
@@ -86,7 +86,9 @@ Content-Type: application/json
 | ---------------------------------------------------- | ------------------------- |
 | The ETag is the current version. The change is made. | 200, with the new ETag    |
 | Someone changed the consultation after you got it.   | 412 Precondition Failed   |
+| The `If-Match` header is not a valid ETag.           | 412 Precondition Failed   |
 | The `If-Match` header is missing.                    | 428 Precondition Required |
+| The `If-Match` header is `*`. The change is made.    | 200, with the new ETag    |
 
 After a 412 response, get the consultation again. Then decide if the change is still necessary. Thus one change cannot overwrite a different change without a warning.
 

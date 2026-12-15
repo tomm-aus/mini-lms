@@ -7,10 +7,11 @@ export function toEtag(version: number): string {
 }
 
 /**
- * Reads the version from the If-Match header. Throws 428 if the header is
+ * Reads the version from the If-Match header. Returns null for "*", which
+ * matches each version, as RFC 9110 specifies. Throws 428 if the header is
  * missing. Throws 412 if the value is not a valid ETag.
  */
-export function readIfMatch(request: Request): number {
+export function readIfMatch(request: Request): number | null {
   const header = request.headers.get("if-match");
   if (!header) {
     throw new ApiError(
@@ -19,6 +20,8 @@ export function readIfMatch(request: Request): number {
       "Send the If-Match header with the consultation's ETag.",
     );
   }
+
+  if (header.trim() === "*") return null;
 
   const match = /^"(\d{1,9})"$/.exec(header.trim());
   if (!match) throw editConflict();

@@ -51,7 +51,20 @@
         },
         "responses": {
           "201": {
-            "description": "The account exists. The session cookie is set."
+            "description": "The account exists. The session cookie is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/UserId"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "The request is not valid. errors gives each invalid value.",
@@ -93,6 +106,16 @@
               }
             }
           },
+          "500": {
+            "description": "An error that the server did not expect.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Supabase Auth cannot answer now. Try again later.",
             "content": {
@@ -124,7 +147,20 @@
         },
         "responses": {
           "200": {
-            "description": "The session cookie is set."
+            "description": "The session cookie is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/UserId"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "The request is not valid. errors gives each invalid value.",
@@ -166,6 +202,16 @@
               }
             }
           },
+          "500": {
+            "description": "An error that the server did not expect.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Supabase Auth cannot answer now. Try again later.",
             "content": {
@@ -191,6 +237,26 @@
           },
           "403": {
             "description": "You do not have the permission, or the Origin is wrong.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error that the server did not expect.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase Auth cannot answer now. Try again later.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -273,6 +339,26 @@
           },
           "403": {
             "description": "You do not have the permission, or the Origin is wrong.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error that the server did not expect.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase Auth cannot answer now. Try again later.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -365,6 +451,26 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "An error that the server did not expect.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase Auth cannot answer now. Try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -405,6 +511,26 @@
           },
           "403": {
             "description": "You do not have the permission, or the Origin is wrong.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error that the server did not expect.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase Auth cannot answer now. Try again later.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -482,6 +608,26 @@
           },
           "404": {
             "description": "The consultation does not exist or is not yours.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error that the server did not expect.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase Auth cannot answer now. Try again later.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -625,6 +771,26 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "An error that the server did not expect.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase Auth cannot answer now. Try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -716,6 +882,26 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "An error that the server did not expect.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase Auth cannot answer now. Try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -777,6 +963,16 @@
                 }
               }
             }
+          }
+        }
+      },
+      "UserId": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -990,7 +1186,8 @@
             "minLength": 1
           }
         },
-        "required": ["firstName", "lastName", "email", "password"]
+        "required": ["firstName", "lastName", "email", "password"],
+        "additionalProperties": false
       },
       "LoginRequest": {
         "type": "object",
@@ -1006,7 +1203,8 @@
             "minLength": 1
           }
         },
-        "required": ["email", "password"]
+        "required": ["email", "password"],
+        "additionalProperties": false
       },
       "CreateConsultationRequest": {
         "type": "object",
@@ -1032,7 +1230,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           }
         },
-        "required": ["firstName", "lastName", "reason", "scheduledAt"]
+        "required": ["firstName", "lastName", "reason", "scheduledAt"],
+        "additionalProperties": false
       },
       "UpdateConsultationRequest": {
         "type": "object",
