@@ -8,7 +8,9 @@ Built with Next.js 16 (App Router), TypeScript, Supabase, Tailwind and shadcn/ui
 
 ## Setup
 
-You need Node 24 and Docker. Docker must be running, because Supabase runs locally in containers. You don't need a Supabase account.
+You need Node 24 (`nvm use` reads `.nvmrc`) and Docker Desktop or another Docker engine. Docker must be running, because Supabase runs locally in containers. You don't need a Supabase account, and `npm install` installs the Supabase CLI.
+
+The first `npm run db:start` downloads about 8 GB of images and can take several minutes. It needs port 3000 and ports 54320–54329, so stop any other local Supabase project first.
 
 ```bash
 npm install
@@ -61,9 +63,9 @@ Browser  ->  Next.js API routes  -[data, as the user]->      Supabase REST API -
                                  -[logout]->                 Supabase Auth
 ```
 
-The browser only ever calls the Next.js API. The API then calls Supabase as the logged-in user, so Postgres row level security (RLS) applies to every query without exception. All data goes through API routes. There are no Server Actions used.
+The browser only ever calls the Next.js API. The API then calls Supabase as the logged-in user, so Postgres row level security (RLS) applies to every query without exception. All data goes through API routes. There are no Server Actions.
 
-Signup, Login and Refresh requests are routed through an auth-gateway function which forwards the user's IP address to Supabase for rate limiting.
+Signup, login and refresh requests are routed through an auth-gateway function which forwards the user's IP address to Supabase for rate limiting.
 
 | Folder                | Contents                                               |
 | --------------------- | ------------------------------------------------------ |
@@ -124,7 +126,7 @@ erDiagram
 
 ### The browser doesn't call Supabase directly
 
-Login tokens are kept in `httpOnly` cookies, so JavaScript on the page can't read them. This matters most for admins, who can see details about students, some of who may be under 18. It also gives the app one place for validation and errors.
+Login tokens are kept in `httpOnly` cookies, so JavaScript on the page can't read them. This matters most for admins, who can see details about students, some of whom may be under 18. It also gives the app one place for validation and errors.
 
 The cost is an extra network hop, more code, and extra work to give each user their own login limit (see [Limits](#limits)). Calling Supabase from the browser is also a reasonable choice, and simpler.
 
