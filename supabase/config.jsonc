@@ -237,8 +237,8 @@
       // Number of sessions that can be refreshed in a 5 minute interval per IP address.
       "token_refresh": 150,
       // Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-      // Raised from 30 so the local test suite is not throttled. This limit is shared by everyone, because all
-      // requests come from our server. See "Login limits" in docs/design.md before setting it in production.
+      // Raised from 30 so the local test suite is not throttled. The auth gateway sends the IP of each user, so
+      // each IP gets this limit. Without the gateway, all users share it. See "Login limits" in docs/design.md.
       "sign_in_sign_ups": 300,
       // Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
       "token_verifications": 30,
