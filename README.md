@@ -2,7 +2,7 @@
 
 A small app where students book consultations and admins can see all of them. Built for the Contour Education software engineer task.
 
-Repository: https://github.com/tomm-aus/mini-lms
+The Git repository is private. Access is happily provided on request.
 
 Built with Next.js 16 (App Router), TypeScript, Supabase, Tailwind and shadcn/ui.
 
